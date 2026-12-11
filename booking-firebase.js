@@ -1,4 +1,4 @@
-import {firebaseConfig} from './firebase-config.js';
+import {firebaseConfig} from './firebase-config.js?v=5';
 const PLOTS='lan28_public_plot_status';
 const SETTINGS='lan28_settings';
 const SDK='https://www.gstatic.com/firebasejs/12.7.0/';
@@ -28,12 +28,12 @@ export async function connectBooking({codes,onState,onMarking}){
     }
     if(Object.keys(statuses).length!==known.size){state('incomplete');return}
     everLive=true;state('live',statuses);
-  },()=>{clearTimeout(slow);state('offline')});
+  },e=>{clearTimeout(slow);state(e.code==='permission-denied'?'denied':'offline')});
   F.onSnapshot(F.doc(db,SETTINGS,'public_marking'),{includeMetadataChanges:true},snap=>{
     if(snap.metadata.fromCache)return;
     allowed=!snap.exists()||snap.data().enabled===true;
     onMarking(allowed);
-  },()=>{allowed=false;onMarking(false)});
+  },()=>{allowed=false;onMarking(false,true)});
 
   // Opening the map never creates an account; the first edit starts a
   // credential-free anonymous session scoped to this app and browser.
