@@ -38,6 +38,78 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidde
 .wa{display:inline-flex;align-items:center;gap:5px;background:#1faa59;color:#fff;text-decoration:none;font-weight:800;font-size:12.5px;padding:4px 10px;border-radius:999px;pointer-events:auto}.wa:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.wa svg{width:14px;height:14px;fill:#fff}
 .call{margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.call b{color:var(--fg);font-size:15px;user-select:all}
 @media (max-width:520px){.hd h1{font-size:15.5px}.hd .pr b{font-size:15px}.stat{font-size:11.5px}.chip{font-size:11.5px;padding:4px 8px 4px 5px}}
+
+.hint-touch{display:none}
+@media (any-pointer:coarse){
+.hint-touch{display:inline}.hint-pointer{display:none}
+.sheet.card{box-sizing:border-box;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));
+ width:auto;max-width:420px;max-height:calc(100% - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;
+ background:rgba(255,255,255,.76);background:color-mix(in srgb,var(--panel) 76%,transparent);
+ -webkit-backdrop-filter:blur(5px) saturate(115%);backdrop-filter:blur(5px) saturate(115%);
+ border-color:color-mix(in srgb,var(--fg) 18%,transparent);padding:9px 12px}
+.sheet .rows{grid-template-columns:auto minmax(0,1fr);column-gap:8px}
+.sheet .rows b{overflow-wrap:break-word}
+.sheet .rows span,.sheet .call{color:var(--fg)}
+}
+/* Mobile glass panel: a lit rounded rim over a soft translucent map backdrop. */
+@media (any-pointer:coarse){
+ .sheet.card{
+  border-radius:25px;
+  padding:12px 13px 13px;
+  background-color:rgba(245,248,249,.65);
+  background-color:color-mix(in srgb,var(--panel) 64%,transparent);
+  background-image:radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.17),transparent 58%),
+    linear-gradient(160deg,rgba(255,255,255,.11) 0%,transparent 34%,transparent 72%,rgba(255,255,255,.08) 100%);
+  border:1px solid rgba(255,255,255,.43);
+  -webkit-backdrop-filter:blur(11px) saturate(140%);
+  backdrop-filter:blur(11px) saturate(140%);
+  box-shadow:0 15px 36px rgba(0,0,0,.24),0 3px 9px rgba(0,0,0,.13),
+    inset 0 1px 0 rgba(255,255,255,.70),inset 0 -1px 0 rgba(255,255,255,.21);
+ }
+ .sheet.card:not([hidden]){animation:glass-lift 250ms cubic-bezier(.18,.72,.35,1.08) both}
+ .sheet.card.is-closing{pointer-events:none;animation:glass-lower 160ms ease-in both}
+ .sheet .rows{line-height:1.36}
+ .sheet .tot{
+   margin:9px 0;padding:7px 9px;border:1px solid rgba(255,255,255,.16);
+   border-radius:13px;background:rgba(0,0,0,.085);
+   box-shadow:inset 0 2px 5px rgba(0,0,0,.17),0 1px 0 rgba(255,255,255,.20);
+   align-items:center
+ }
+ .sheet .x{
+   border:1px solid rgba(255,255,255,.28);border-radius:11px;
+   background:rgba(255,255,255,.14);line-height:1;
+ }
+ .sheet .x,.sheet .wa,.sheet .badge{
+   box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.20);
+ }
+ .sheet .x,.sheet .wa{transition:transform .12s,box-shadow .12s}
+ .sheet .x:active,.sheet .wa:active{
+   transform:translateY(1px) scale(.97);
+   box-shadow:inset 0 2px 4px rgba(0,0,0,.25)
+ }
+}
+@media (any-pointer:coarse) and (prefers-color-scheme:dark){
+ :root:not([data-theme="light"]) .sheet.card{
+  background-color:rgba(24,36,29,.66);
+  background-image:radial-gradient(ellipse at 10% 0%,rgba(255,255,255,.10),transparent 58%),
+    linear-gradient(160deg,rgba(255,255,255,.07) 0%,transparent 40%,transparent 72%,rgba(255,255,255,.06) 100%);
+ }
+}
+@keyframes glass-lift{
+ from{transform:translateY(22px) scale(.981);opacity:.15}
+ to{transform:translateY(0) scale(1);opacity:1}
+}
+@keyframes glass-lower{
+ from{transform:translateY(0) scale(1);opacity:1}
+ to{transform:translateY(14px) scale(.986);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+ .sheet.card:not([hidden]),.sheet.card.is-closing{animation:none}
+ .sheet .x,.sheet .wa{transition:none}
+}
+@media (any-pointer:coarse) and (prefers-reduced-transparency:reduce){
+ .sheet.card{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 </style>
 </head><body>
 <canvas id="c" aria-label="ຜັງ 3D ໂຄກສະຫວ່າງ"></canvas>
@@ -45,7 +117,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);overflow:hidde
   <div class="card"><h1>ດິນຈັດສັນ ບ. ໂຄກສະຫວ່າງ</h1><div class="s">ເມືອງ ໄຊທານີ (ຫຼັກ 28) · ທາງກວ້າງ 7 ແມັດ</div><div class="pr">ເລີ່ມຕົ້ນ <b>449,000</b> ກີບ/ມ² · ດາວ 20% ຜ່ອນ 30 ເດືອນ 0%</div><div style="margin-top:6px"><a class="wa" href="https://wa.me/8562055556620" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.100-1.100.100-1.800-.100-.4-.100-.9-.300-1.600-.600-2.800-1.200-4.600-4-4.700-4.200-.100-.200-1.100-1.500-1.100-2.800 0-1.300.700-2 1-2.300.2-.2.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.9 2.100c.100.200.100.400 0 .500l-.4.600-.4.400c-.100.100-.300.300-.100.600.2.300.800 1.300 1.700 2.100 1.200 1 2.100 1.400 2.400 1.500.3.100.500.100.600-.100l.8-1c.2-.200.400-.200.600-.100l2 1c.3.100.400.200.500.300 0 .100 0 .600-.200 1.100z"/></svg>WhatsApp</a></div></div>
   <div class="card stat"><div>ວ່າງ <b id="nfree">0</b> ຕອນ</div><div class="r">ຈອງແລ້ວ <b id="nres">0</b> ຕອນ</div><div>ຂາຍແລ້ວ <b id="nsold">0</b> ຕອນ</div></div>
 </div>
-<div class="hint" id="hint">ລາກເພື່ອໝຸນ · ຖ່າງນິ້ວເພື່ອຊູມ · ແຕະຕອນດິນເພື່ອເບິ່ງລາຄາ</div>
+<div class="hint" id="hint"><span class="hint-pointer">ລາກເພື່ອໝຸນ</span><span class="hint-touch">ລາກເພື່ອເລື່ອນ</span> · ຖ່າງນິ້ວເພື່ອຊູມ · ແຕະຕອນດິນເພື່ອເບິ່ງລາຄາ</div>
 <div class="lg" id="lg"></div>
 <div class="sheet card" id="sheet" hidden>
   <div class="t"><h2 id="s-code"></h2><span class="badge" id="s-st"></span><button class="x" id="s-x" aria-label="ປິດ">×</button></div>
@@ -135,88 +207,145 @@ let labels=[],dimS=[];
 function paint(){meshes.forEach(m=>{const l=m.userData;let c=new THREE.Color(ZC[l.z]);
   if(zoneOn&&l.z!==zoneOn)c.lerp(new THREE.Color(css('--ground')),0.75);
   if(m===sel)c=new THREE.Color('#ffffff');m.material.color=c})}
-function show(m){sel=m;paint();const l=m.userData,p=PRICE[l.z],tot=Math.round(l.a*p);
+let closingSheet=0;
+function show(m){clearTimeout(closingSheet);$('sheet').classList.remove('is-closing');sel=m;paint();const l=m.userData,p=PRICE[l.z],tot=Math.round(l.a*p);
   
   $('s-code').textContent=l.c;$('s-st').textContent=l.res?ST[l.res][0]:'ວ່າງ';$('s-st').className='badge'+(l.res?' r':'');$('s-st').style.background=l.res?ST[l.res][1]:'';
   $('s-zone').textContent=l.z+' · '+ZN[l.z];$('s-size').textContent=l.e.map(e=>e[2].toFixed(2)).join(' · ')+' ມ';
   $('s-area').textContent=l.a.toLocaleString('en-US',{maximumFractionDigits:1})+' ມ²';$('s-ppm').textContent=fmt(p)+' ກີບ/ມ²';$('s-tot').textContent=fmt(tot/1e6)+' ລ້ານກີບ';
   $('s-down').textContent=fmt(tot*0.2/1e6)+' ລ້ານກີບ';$('s-mon').textContent='~'+(tot*0.8/30/1e6).toFixed(1)+' ລ້ານກີບ/ເດືອນ';
   $('sheet').hidden=false;$('lg').hidden=true;$('hint').hidden=true}
-$('s-x').onclick=()=>{sel=null;paint();$('sheet').hidden=true;$('lg').hidden=false};
+$('s-x').onclick=()=>{
+  const sheet=$('sheet');
+  function close(){sel=null;paint();sheet.hidden=true;sheet.classList.remove('is-closing');$('lg').hidden=false}
+  if(!matchMedia('(any-pointer:coarse) and (prefers-reduced-motion:no-preference)').matches){close();return}
+  if(sheet.classList.contains('is-closing'))return;
+  sheet.classList.add('is-closing');closingSheet=setTimeout(close,160);
+};
 const ray=new THREE.Raycaster();let down=null;
-canvas.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.clientX,e.clientY]:null});
-canvas.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
-  const r=canvas.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
-  const h=ray.intersectObjects(meshes)[0];if(h)show(h.object)});
-// Map-style zoom: keep the point under the mouse or pinch midpoint fixed.
-const zoomRay = new THREE.Raycaster();
-const zoomPlane = new THREE.Plane(new THREE.Vector3(0,1,0),-1.4);
-const zoomFallback = new THREE.Plane();
-const zoomBefore = new THREE.Vector3(), zoomAfter = new THREE.Vector3();
-const zoomNormal = new THREE.Vector3(), zoomNdc = new THREE.Vector2();
-let pinch = null;
+function pickPlot(x,y){
+  const r=canvas.getBoundingClientRect();
+  if(!r.width || !r.height) return;
+  cam.updateMatrixWorld();
+  ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:1-(y-r.top)/r.height*2},cam);
+  const h=ray.intersectObjects(meshes)[0];if(h)show(h.object);
+}
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch' && e.isPrimary && e.button===0)down=[e.clientX,e.clientY];
+});
+canvas.addEventListener('pointerup',e=>{
+  if(e.pointerType==='touch'||!down)return;
+  const start=down;down=null;
+  if(Math.hypot(e.clientX-start[0],e.clientY-start[1])<=6)pickPlot(e.clientX,e.clientY);
+});
+canvas.addEventListener('pointercancel',()=>{down=null;});
+
+// Map gestures: hold a world point under the pointer or touch midpoint.
+const zoomRay=new THREE.Raycaster();
+const zoomPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.4);
+const zoomFallback=new THREE.Plane();
+const zoomBefore=new THREE.Vector3(),zoomAfter=new THREE.Vector3();
+const zoomNormal=new THREE.Vector3(),zoomNdc=new THREE.Vector2();
+const mapOffset=new THREE.Vector3(),mapSpherical=new THREE.Spherical();
 function pointOnZoomPlane(x,y,rect,plane,out){
-  zoomNdc.set((x-rect.left)/rect.width*2-1, 1-(y-rect.top)/rect.height*2);
+  zoomNdc.set((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2);
   zoomRay.setFromCamera(zoomNdc,cam);
   return zoomRay.ray.intersectPlane(plane,out);
 }
-function zoomAt(fromX,fromY,toX,toY,scale){
-  if(!ctl.enabled || !ctl.enableZoom || !Number.isFinite(scale) || scale<=0) return;
+function moveMap(fromX,fromY,toX,toY,scale=1,turn=0,tilt=0){
+  if(!ctl.enabled || ![fromX,fromY,toX,toY,scale,turn,tilt].every(Number.isFinite) || scale<=0)return;
   const rect=canvas.getBoundingClientRect();
-  if(!rect.width || !rect.height) return;
+  if(!rect.width || !rect.height)return;
   const distance=cam.position.distanceTo(ctl.target);
-  if(!distance) return;
+  if(!distance)return;
   const next=THREE.MathUtils.clamp(distance*scale,ctl.minDistance,ctl.maxDistance);
-  if(next===distance && fromX===toX && fromY===toY) return;
+  if(next===distance && !turn && !tilt && fromX===toX && fromY===toY)return;
   cam.updateMatrixWorld();
   let plane=zoomPlane;
-  if(!pointOnZoomPlane(fromX,fromY,rect,plane,zoomBefore) ||
-     zoomBefore.distanceTo(cam.position)>distance*3){
+  if(!pointOnZoomPlane(fromX,fromY,rect,plane,zoomBefore) || zoomBefore.distanceTo(cam.position)>distance*3){
     cam.getWorldDirection(zoomNormal);
     zoomFallback.setFromNormalAndCoplanarPoint(zoomNormal,ctl.target);
     plane=zoomFallback;
-    if(!pointOnZoomPlane(fromX,fromY,rect,plane,zoomBefore)) return;
+    if(!pointOnZoomPlane(fromX,fromY,rect,plane,zoomBefore))return;
   }
-  cam.position.sub(ctl.target).multiplyScalar(next/distance).add(ctl.target);
+  if(turn || tilt){
+    mapSpherical.setFromVector3(mapOffset.copy(cam.position).sub(ctl.target));
+    mapSpherical.theta+=turn;
+    mapSpherical.phi=THREE.MathUtils.clamp(mapSpherical.phi+tilt,.12,ctl.maxPolarAngle);
+    mapSpherical.radius=next;
+    cam.position.copy(ctl.target).add(mapOffset.setFromSpherical(mapSpherical));
+    cam.lookAt(ctl.target);
+  }else cam.position.sub(ctl.target).multiplyScalar(next/distance).add(ctl.target);
   cam.updateMatrixWorld();
-  if(pointOnZoomPlane(toX,toY,rect,plane,zoomAfter) &&
-     zoomAfter.distanceTo(cam.position)<=next*4){
-    const shift=zoomBefore.sub(zoomAfter);
-    cam.position.add(shift);
-    ctl.target.add(shift);
+  if(pointOnZoomPlane(toX,toY,rect,plane,zoomAfter) && zoomAfter.distanceTo(cam.position)<=next*4){
+    mapOffset.copy(zoomBefore).sub(zoomAfter);
+    cam.position.add(mapOffset);ctl.target.add(mapOffset);
     cam.updateMatrixWorld();
   }
 }
 canvas.addEventListener('wheel',e=>{
-  e.preventDefault();
-  e.stopImmediatePropagation();
+  e.preventDefault();e.stopImmediatePropagation();
+  if(!ctl.enableZoom)return;
   const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1);
   const step=THREE.MathUtils.clamp(pixels,-250,250);
-  zoomAt(e.clientX,e.clientY,e.clientX,e.clientY,Math.exp(step*.00165));
+  moveMap(e.clientX,e.clientY,e.clientX,e.clientY,Math.exp(step*.00165));
 },{capture:true,passive:false});
-function pinchPoints(touches){
-  const a=touches[0],b=touches[1];
-  return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,
-    span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)};
+
+function touchPoints(touches){
+  if(touches.length===1){const a=touches[0];return {x:a.clientX,y:a.clientY};}
+  const [a,b]=Array.from(touches).sort((p,q)=>p.identifier-q.identifier);
+  const dx=b.clientX-a.clientX,dy=b.clientY-a.clientY;
+  return {x:(a.clientX+b.clientX)*.5,y:(a.clientY+b.clientY)*.5,span:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)};
+}
+const angleDelta=(next,old)=>Math.atan2(Math.sin(next-old),Math.cos(next-old));
+let gesture=null;
+function beginTouch(e){
+  if(e.touches.length>2){gesture=null;return;}
+  const pos=touchPoints(e.touches);
+  gesture={count:e.touches.length,start:pos,last:pos,tap:e.touches.length===1,mode:null,time:performance.now()};
 }
 canvas.addEventListener('touchstart',e=>{
-  if(e.touches.length>1) down=null;
-  pinch=e.touches.length===2?pinchPoints(e.touches):null;
+  e.stopImmediatePropagation();
+  beginTouch(e);
 },{capture:true,passive:true});
 canvas.addEventListener('touchmove',e=>{
-  if(e.touches.length!==2) return;
-  e.preventDefault();
   e.stopImmediatePropagation();
-  down=null;
-  const next=pinchPoints(e.touches);
-  if(pinch && pinch.span>=8 && next.span>=8)
-    zoomAt(pinch.x,pinch.y,next.x,next.y,pinch.span/next.span);
-  pinch=next;
+  if(!gesture || e.touches.length!==gesture.count)return;
+  e.preventDefault();
+  const next=touchPoints(e.touches),{start,last,count}=gesture;
+  if(count===1){
+    if(gesture.tap && Math.hypot(next.x-start.x,next.y-start.y)<5)return;
+    gesture.tap=false;
+    moveMap(last.x,last.y,next.x,next.y);
+  }else if(count===2 && next.span>=8 && last.span>=8){
+    const twist=angleDelta(next.angle,start.angle),pinch=Math.log(next.span/start.span);
+    const dx=next.x-start.x,dy=next.y-start.y;
+    if(!gesture.mode){
+      if(Math.max(Math.abs(dx),Math.abs(dy),Math.abs(twist)*start.span,Math.abs(pinch)*start.span)<5)return;
+      gesture.mode=Math.abs(dy)>Math.abs(dx)*2 && Math.abs(dy)>7 &&
+        Math.abs(twist)<.045 && Math.abs(pinch)<.045?'tilt':'map';
+    }
+    if(gesture.mode==='tilt'){
+      moveMap(last.x,last.y,last.x,last.y,1,0,(next.y-last.y)*.004);
+    }else{
+      moveMap(last.x,last.y,next.x,next.y,ctl.enableZoom?last.span/next.span:1,
+        angleDelta(next.angle,last.angle));
+    }
+  }
+  gesture.last=next;
 },{capture:true,passive:false});
 canvas.addEventListener('touchend',e=>{
-  pinch=e.touches.length===2?pinchPoints(e.touches):null;
-},{capture:true});
-canvas.addEventListener('touchcancel',()=>{pinch=null;down=null;},{capture:true});
+  e.stopImmediatePropagation();
+  if(e.touches.length>=1 && e.touches.length<=2){
+    beginTouch(e);gesture.tap=false;return;
+  }
+  const g=gesture;gesture=null;
+  if(g?.count===1 && g.tap && performance.now()-g.time<550){
+    const p=e.changedTouches[0];
+    if(p && Math.hypot(p.clientX-g.start.x,p.clientY-g.start.y)<6)pickPlot(p.clientX,p.clientY);
+  }
+},{capture:true,passive:true});
+canvas.addEventListener('touchcancel',e=>{e.stopImmediatePropagation();gesture=null;},{capture:true,passive:true});
 function size(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
   const p=w/h<1;if(p!==portrait){portrait=p;const dir=p?new THREE.Vector3(-1,0.95,0.12):new THREE.Vector3(-0.45,0.62,0.75);
     cam.position.copy(ctl.target).add(dir.setLength(p?700:430))}cam.updateProjectionMatrix()}
