@@ -1,5 +1,6 @@
 <!doctype html><html lang="lo"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D</title>
+<meta name="lan28-revision" content="touch-v6">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -201,7 +202,7 @@ body.budget-open .hint{display:none}
   </details>
 </div>
 </div>
-<div class="hint" id="hint"><span class="hint-pointer">ລາກເພື່ອເລື່ອນ · ລໍ້ເມົາສ໌ເພື່ອຊູມ · ຄລິກເພື່ອເບິ່ງລາຄາ</span><span class="hint-touch">ລາກເພື່ອເລື່ອນ · ຖ່າງນິ້ວເພື່ອຊູມ · ແຕະຕອນດິນເພື່ອເບິ່ງລາຄາ</span></div>
+<div class="hint" id="hint"><span class="hint-pointer">ລາກເພື່ອເລື່ອນ · ລໍ້ເມົາສ໌ເພື່ອຊູມ · ຄລິກເພື່ອເບິ່ງລາຄາ</span><span class="hint-touch">1 ນິ້ວລາກ · 2 ນິ້ວຊູມ ຫຼື ໝຸນ</span></div>
 <div class="budget-dock">
  <button class="budget-trigger" id="budget-trigger" type="button" aria-expanded="false" aria-controls="budget-panel">
  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h16M2 14h16"/><circle cx="7" cy="6" r="2.5" fill="currentColor"/><circle cx="13" cy="14" r="2.5" fill="currentColor"/></svg>
@@ -507,108 +508,88 @@ function moveMap(ax,ay,bx,by,scale=1,turn=0,tilt=0){
   offset.z=THREE.MathUtils.clamp(mapTarget.z+offset.z,-250,250)-mapTarget.z;
   mapTarget.add(offset);cam.position.add(offset);cam.updateMatrixWorld();dirty=true;
 }
-const pointers=new Map();
-let drag=null, coast=null, pendingTap=null, tapTimer=0, pairTap=null;
-const mousePos=e=>({x:e.clientX,y:e.clientY});
-const deltaAngle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
-function sample(){
-  const [p,q]=pointers.values();
-  if(!q)return p;
-  const x=q.x-p.x,y=q.y-p.y;
-  return {x:(p.x+q.x)/2,y:(p.y+q.y)/2,span:Math.hypot(x,y),angle:Math.atan2(y,x)};
+let mouseDrag=null, touchDrag=null, coast=null;
+const screenPoint=t=>({x:t.clientX,y:t.clientY});
+const spinDelta=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+function touchFrame(touches){
+  if(touches.length===1)return screenPoint(touches[0]);
+  const [a,b]=Array.from(touches).sort((p,q)=>p.identifier-q.identifier);
+  const x=b.clientX-a.clientX,y=b.clientY-a.clientY;
+  return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2,span:Math.hypot(x,y),angle:Math.atan2(y,x)};
 }
-function beginDrag(mode,noTap=false){
-  const p=sample();
-  drag={mode,start:p,last:p,active:false,noTap,at:performance.now(),vx:0,vy:0};
+function setTouch(touches,noTap=false){
+  if(!touches.length||touches.length>2){touchDrag=null;return}
+  const p=touchFrame(touches);
+  touchDrag={count:touches.length,mode:null,start:p,last:p,noTap,time:performance.now(),vx:0,vy:0};
 }
-canvas.addEventListener('pointerdown',e=>{
-  if(e.pointerType!=='touch'&&![0,2].includes(e.button))return;
-  if(e.pointerType!=='touch'&&pointers.size)return;
-  coast=null;pointers.set(e.pointerId,mousePos(e));
-  canvas.setPointerCapture(e.pointerId);
-  if(pointers.size===1){
-    pairTap=null;
-    const double=e.pointerType==='touch'&&pendingTap&&performance.now()-pendingTap.t<265&&
-      Math.hypot(e.clientX-pendingTap.x,e.clientY-pendingTap.y)<25;
-    if(pendingTap){clearTimeout(tapTimer);if(!double)pickPlot(pendingTap.x,pendingTap.y);pendingTap=null}
-    beginDrag(double?'oneZoom':e.button===2||(e.ctrlKey&&e.pointerType==='mouse')?'orbit':'pan');
-  }else if(pointers.size===2 && e.pointerType==='touch'){
-    beginDrag('two',true);pairTap={...drag.start,t:performance.now(),ended:0};
-  }else {drag=null;pairTap=null}
-});
-let queuedMove=0;
-function processMove(pointerType){
-  if(!drag)return;
-  const p=sample(),d=drag,q=d.last,now=performance.now();
-  const dx=p.x-d.start.x,dy=p.y-d.start.y;
-  if(pairTap&&(!p.span&&Math.hypot(dx,dy)>6||p.span&&(Math.hypot(dx,dy)>6||
-      Math.abs(p.span-pairTap.span)>6||Math.abs(deltaAngle(p.angle,pairTap.angle))*p.span>8)))pairTap=null;
-  if(!d.active){
-    const pinch=p.span&&d.start.span?Math.abs(p.span-d.start.span):0;
-    const twist=p.span&&d.start.span?Math.abs(deltaAngle(p.angle,d.start.angle))*d.start.span:0;
-    if(Math.max(Math.hypot(dx,dy),pinch,twist)<(pointerType==='mouse'?3:5))return;
-    if(d.mode==='two'){
-      // Tilt only after a deliberate parallel vertical swipe; pinch stays pinch.
-      const vertical=Math.abs(dy)>1.8*Math.abs(dx)&&pinch<7&&twist<9;
-      if(vertical&&Math.abs(dy)<11)return;
-      d.mode=vertical?'tilt':'pinch';
-    }
-    d.active=true;pairTap=null;canvas.classList.add('is-panning');
-  }
-  if(d.mode==='pan'){
+// Touch Events deliver both contacts together. Avoid mixing a partially moved
+// pair from sequential PointerEvents, or letting Safari zoom the browser page.
+const touchOpts={passive:false};
+canvas.addEventListener('touchstart',e=>{
+  if(e.cancelable)e.preventDefault();
+  coast=null;setTouch(e.touches,e.touches.length!==1);
+},touchOpts);
+canvas.addEventListener('touchmove',e=>{
+  if(e.cancelable)e.preventDefault();
+  const d=touchDrag;if(!d||d.count!==e.touches.length)return;
+  const p=touchFrame(e.touches),q=d.last,now=performance.now();
+  if(d.count===1){
+    if(!d.mode&&Math.hypot(p.x-d.start.x,p.y-d.start.y)<4)return;
+    d.mode='pan';
     moveMap(q.x,q.y,p.x,p.y);
-    const dt=Math.max(8,now-d.at);
-    d.vx=.25*d.vx+.75*(p.x-q.x)/dt;d.vy=.25*d.vy+.75*(p.y-q.y)/dt;
-  }else if(d.mode==='oneZoom'){
-    moveMap(d.start.x,d.start.y,d.start.x,d.start.y,Math.exp((q.y-p.y)*.006));
-  }else if(d.mode==='orbit'||d.mode==='tilt'){
-    const r=canvas.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-    moveMap(x,y,x,y,1,d.mode==='orbit'?(q.x-p.x)*.006:0,(q.y-p.y)*.005);
-  }else if(d.mode==='pinch'&&p.span>10&&q.span>10){
-    // Pass through only the motion beyond a small dead zone. This keeps a pinch
-    // from slowly spinning the plan, and a twist from nudging the zoom.
-    const band=(v,t)=>Math.sign(v)*Math.max(0,Math.abs(v)-t);
-    const spin=band(deltaAngle(p.angle,d.start.angle),.07)-band(deltaAngle(q.angle,d.start.angle),.07);
-    const zoom=band(Math.log(p.span/d.start.span),.035)-band(Math.log(q.span/d.start.span),.035);
-    moveMap(q.x,q.y,p.x,p.y,Math.exp(-zoom),Math.abs(spin)<1?spin:deltaAngle(p.angle,q.angle));
+    const dt=Math.max(12,now-d.time);
+    d.vx=.35*d.vx+.65*(p.x-q.x)/dt;d.vy=.35*d.vy+.65*(p.y-q.y)/dt;
+  }else if(p.span>=8&&q.span>=8){
+    if(!d.mode){
+      const scale=Math.abs(Math.log(p.span/d.start.span));
+      const twist=Math.abs(spinDelta(p.angle,d.start.angle));
+      // Deliberate width change or twist, not small finger drift or tilt.
+      if(scale<.035&&twist<.10)return;
+      d.mode=scale/.035>=twist/.10?'zoom':'rotate';
+    }
+    if(d.mode==='zoom')moveMap(q.x,q.y,p.x,p.y,q.span/p.span);
+    else moveMap(q.x,q.y,p.x,p.y,1,spinDelta(p.angle,q.angle));
   }
-  d.last=p;d.at=now;
-}
-canvas.addEventListener('pointermove',e=>{
-  if(!pointers.has(e.pointerId))return;
-  pointers.set(e.pointerId,mousePos(e));
-  if(pointers.size!==2){processMove(e.pointerType);return}
-  if(!queuedMove)queuedMove=requestAnimationFrame(()=>{queuedMove=0;processMove('touch')});
+  d.last=p;d.time=now;
+},touchOpts);
+canvas.addEventListener('touchend',e=>{
+  if(e.cancelable)e.preventDefault();
+  const d=touchDrag;
+  if(e.touches.length){setTouch(e.touches,true);return}
+  touchDrag=null;
+  if(!d||d.count!==1)return;
+  const p=screenPoint(e.changedTouches[0]);
+  if(!d.mode&&!d.noTap&&Math.hypot(p.x-d.start.x,p.y-d.start.y)<6){pickPlot(p.x,p.y);return}
+  if(d.mode==='pan'&&performance.now()-d.time<50&&Math.hypot(d.vx,d.vy)>.34&&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    coast={x:p.x,y:p.y,vx:THREE.MathUtils.clamp(d.vx,-1,1),vy:THREE.MathUtils.clamp(d.vy,-1,1),time:performance.now(),age:0};
+},touchOpts);
+canvas.addEventListener('touchcancel',()=>{touchDrag=null;coast=null});
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||mouseDrag||![0,2].includes(e.button))return;
+  const p=screenPoint(e);coast=null;
+  mouseDrag={id:e.pointerId,last:p,start:p,active:false,orbit:e.button===2||e.ctrlKey};
+  canvas.setPointerCapture(e.pointerId);
 });
-function endPointer(e,cancel=false){
-  if(!pointers.has(e.pointerId))return;
-  if(queuedMove){cancelAnimationFrame(queuedMove);queuedMove=0;if(!cancel)processMove('touch')}
-  const d=drag;
-  if(cancel)pairTap=null;
-  else if(pairTap){pairTap.ended++;if(performance.now()-pairTap.t>260)pairTap=null}
-  pointers.delete(e.pointerId);
-  if(pointers.size===2){beginDrag('two',true);return}
-  if(pointers.size===1){beginDrag('pan',true);return}
-  drag=null;canvas.classList.remove('is-panning');
-  if(cancel||!d)return;
-  if(pairTap?.ended===2){moveMap(pairTap.x,pairTap.y,pairTap.x,pairTap.y,1.45);pairTap=null;return}
-  const p=mousePos(e);
-  if(d.mode==='oneZoom'&&!d.active){moveMap(p.x,p.y,p.x,p.y,.65);return}
-  if(d.mode==='pan'&&!d.active&&!d.noTap&&Math.hypot(p.x-d.start.x,p.y-d.start.y)<6){
-    if(e.pointerType==='touch'){
-      pendingTap={...p,t:performance.now()};
-      tapTimer=setTimeout(()=>{if(pendingTap){pickPlot(pendingTap.x,pendingTap.y);pendingTap=null}},265);
-    }else pickPlot(p.x,p.y);
-    return;
-  }
-  if(d.mode==='pan'&&d.active&&e.pointerType==='touch'&&performance.now()-d.at<55&&
-   !matchMedia('(prefers-reduced-motion: reduce)').matches&&Math.hypot(d.vx,d.vy)>.23)
-    coast={x:p.x,y:p.y,vx:THREE.MathUtils.clamp(d.vx,-1.25,1.25),
-      vy:THREE.MathUtils.clamp(d.vy,-1.25,1.25),time:performance.now(),age:0};
+canvas.addEventListener('pointermove',e=>{
+  const d=mouseDrag;if(!d||d.id!==e.pointerId)return;
+  const p=screenPoint(e),q=d.last;
+  if(!d.active&&Math.hypot(p.x-d.start.x,p.y-d.start.y)<3)return;
+  d.active=true;canvas.classList.add('is-panning');
+  if(d.orbit){
+    const r=canvas.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+    moveMap(x,y,x,y,1,(q.x-p.x)*.006,(q.y-p.y)*.005);
+  }else moveMap(q.x,q.y,p.x,p.y);
+  d.last=p;
+});
+function stopMouse(e,completed){
+  const d=mouseDrag;if(!d||d.id!==e.pointerId)return;
+  mouseDrag=null;canvas.classList.remove('is-panning');
+  if(completed&&!d.active&&!d.orbit)pickPlot(e.clientX,e.clientY);
 }
-canvas.addEventListener('pointerup',e=>endPointer(e));
-canvas.addEventListener('pointercancel',e=>endPointer(e,true));
-canvas.addEventListener('lostpointercapture',e=>endPointer(e,true));
+canvas.addEventListener('pointerup',e=>stopMouse(e,true));
+canvas.addEventListener('pointercancel',e=>stopMouse(e,false));
+canvas.addEventListener('lostpointercapture',e=>stopMouse(e,false));
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 function coastFrame(){
   if(!coast)return;
@@ -629,15 +610,15 @@ canvas.addEventListener('dblclick',e=>{
   coast=null;moveMap(e.clientX,e.clientY,e.clientX,e.clientY,.65);
 });
 let macGesture=null;
-canvas.addEventListener('gesturestart',e=>{if(pointers.size)return;e.preventDefault();coast=null;
+canvas.addEventListener('gesturestart',e=>{e.preventDefault();if(touchDrag)return;coast=null;
   macGesture={scale:1,angle:0,x:e.clientX,y:e.clientY};
 },{passive:false});
-canvas.addEventListener('gesturechange',e=>{if(!macGesture||pointers.size)return;e.preventDefault();
+canvas.addEventListener('gesturechange',e=>{e.preventDefault();if(!macGesture||touchDrag)return;
   const g=macGesture;
   moveMap(g.x,g.y,g.x,g.y,g.scale/e.scale,(e.rotation-g.angle)*Math.PI/180);
   g.scale=e.scale;g.angle=e.rotation;
 },{passive:false});
-canvas.addEventListener('gestureend',e=>{if(macGesture){e.preventDefault();macGesture=null}},{passive:false});
+canvas.addEventListener('gestureend',e=>{e.preventDefault();macGesture=null},{passive:false});
 function size(){dirty=true;const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;
   const p=w/h<1;if(p!==portrait){portrait=p;const dir=p?new THREE.Vector3(-1,0.95,0.12):new THREE.Vector3(-0.45,0.62,0.75);
     cam.position.copy(mapTarget).add(dir.setLength(p?700:430));cam.lookAt(mapTarget)}cam.updateProjectionMatrix()}
