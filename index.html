@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v10">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v11">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -210,11 +210,14 @@ body.budget-open .hint{display:none}
 #quote-export:disabled{opacity:.5;cursor:default}
 #quote-reset{font:inherit;color:var(--fg);background:transparent;border:1px solid color-mix(in srgb,var(--fg) 33%,transparent);border-radius:8px;min-height:36px;padding:4px 6px;cursor:pointer}
 .quote-invalid{font-size:10px;color:var(--fg);margin:5px 0 0}
+.hd #staff-signin{display:block;width:100%;margin-top:5px;min-height:32px;padding:3px 2px;border:1px solid var(--accent);border-radius:7px;background:transparent;color:var(--fg);font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+.hd #staff-signin:disabled{opacity:.55;cursor:default}
+.hd #staff-auth-status{font-size:10px;line-height:1.35;margin:3px 0 0;overflow-wrap:anywhere}
 </style>
 </head><body>
 <canvas id="c" aria-label="ຜັງ 3D ໂຄກສະຫວ່າງ"></canvas>
 <div class="hd">
-  <div class="card stat" aria-live="polite" title="ແຜນຜັງສະບັບ 14"><span id="sync-label">ອ້າງອີງແຜນຜັງ · ບໍ່ແມ່ນຍອດສົດ</span><div>ວ່າງ <b id="nfree">0</b> ຕອນ</div><div class="r">ຈອງແລ້ວ <b id="nres">0</b> ຕອນ</div><div>ຂາຍແລ້ວ <b id="nsold">0</b> ຕອນ</div></div>
+  <div class="card stat" aria-live="polite" title="ແຜນຜັງສະບັບ 14"><span id="sync-label">ອ້າງອີງແຜນຜັງ · ບໍ່ແມ່ນຍອດສົດ</span><div>ວ່າງ <b id="nfree">0</b> ຕອນ</div><div class="r">ຈອງແລ້ວ <b id="nres">0</b> ຕອນ</div><div>ຂາຍແລ້ວ <b id="nsold">0</b> ຕອນ</div><button id="staff-signin" type="button" disabled>ເຂົ້າລະບົບ</button><p id="staff-auth-status" role="status" hidden></p></div>
 <div class="sheet card" id="sheet" hidden>
   <div class="t"><h2 id="s-code"></h2><span class="badge" id="s-st"></span><button class="x" id="s-x" aria-label="ປິດ">×</button></div>
   <p id="booking-msg" class="staff-feedback" role="status" hidden></p>
@@ -222,7 +225,6 @@ body.budget-open .hint{display:none}
   <p class="price-formula" id="s-price-formula"></p>
   <div class="rows"><span>ເນື້ອທີ່</span><b id="s-area"></b><span>ດາວ 20%</span><b id="s-down"></b><span>ຜ່ອນ 30 ເດືອນ</span><b id="s-mon"></b></div>
   <button type="button" class="booking-btn" id="s-book" hidden></button>
-  <button type="button" id="staff-signin" hidden style="width:100%;min-height:38px;margin-top:4px;touch-action:manipulation">ເຂົ້າດ້ວຍ Google ເພື່ອແກ້ກາກະບາດ</button>
   <p id="plot-mark-note" class="plot-mark-note" hidden>ສະເພາະທີມງານ · ບໍ່ແມ່ນການຮັບຈອງ</p>
   <p id="public-mark-pause" hidden>ຢຸດການແກ້ສະຖານະຊົ່ວຄາວ</p>
   <details id="s-more"><summary>ລາຍລະອຽດຕອນດິນ <span class="detail-chevron" aria-hidden="true">⌄</span></summary>
@@ -349,9 +351,6 @@ function updateCounts(){
 }
 function setBookingControl(l){
   const b=$('s-book'),editable=l.res!=='s',ready=!!backend&&liveReady&&markAllowed===true&&editorState==='editor';
-  const staff=$('staff-signin');
-  staff.hidden=!backend||!editable||!liveReady||!markAllowed||editorState==='checking';
-  staff.textContent=editorState==='editor'?'ອອກຈາກ Google':editorState==='viewer'?'ປ່ຽນບັນຊີ Google':'ເຂົ້າດ້ວຍ Google ເພື່ອແກ້ກາກະບາດ';
   b.hidden=!editable||editorState!=='editor';
   $('plot-mark-note').hidden=!editable||!ready;
   const notice=$('public-mark-pause');
@@ -365,11 +364,24 @@ function setBookingControl(l){
   b.disabled=busy||!ready;b.classList.toggle('cancel',l.res==='r');
   b.textContent=busy?'ກຳລັງບັນທຶກ…':l.res==='r'?'ເອົາກາກະບາດອອກ · ວ່າງ':'ໃສ່ກາກະບາດ · ຈອງແລ້ວ';
 }
+let authBusy=false;
+function staffAuthMessage(message=''){
+  const status=$('staff-auth-status');status.textContent=message;status.hidden=!message;
+}
+function refreshStaffLogin(){
+  const staff=$('staff-signin');
+  staff.disabled=!backend||editorState==='checking'||authBusy;
+  staff.textContent=editorState==='editor'?'ອອກຈາກລະບົບ':editorState==='viewer'?'ປ່ຽນບັນຊີ':'ເຂົ້າລະບົບ';
+}
 $('staff-signin').onclick=async()=>{
-  if(!backend)return;
-  try{if(editorState==='editor'||editorState==='viewer'){await backend.signOut();return;}
-    await backend.signIn();
-  }catch(e){if(e.code!=='auth/popup-closed-by-user')bookingMessage('ເຂົ້າ Google ບໍ່ໄດ້ · ລອງເປີດໃນ Safari ຫຼື Chrome');}
+  if(!backend||authBusy||editorState==='checking')return;
+  authBusy=true;staffAuthMessage();refreshStaffLogin();
+  try{
+    if(editorState==='editor'||editorState==='viewer')await backend.signOut();
+    else await backend.signIn();
+  }catch(e){
+    if(e.code!=='auth/popup-closed-by-user')staffAuthMessage('ເຂົ້າ Google ບໍ່ໄດ້ · ລອງໃນ Safari ຫຼື Chrome');
+  }finally{authBusy=false;refreshStaffLogin();}
 };
 $('s-book').onclick=async()=>{
   if(!backend||!markAllowed||!liveReady||editorState!=='editor'||busy||!sel||sel.userData.res==='s')return;
@@ -399,11 +411,15 @@ async function startBooking(){
         syncLabel(msg[state]||msg.offline,state);
         if(sel)setBookingControl(sel.userData);
       },
-      onEditor(state){editorState=state;if(sel)setBookingControl(sel.userData);},
+      onEditor(state){
+        editorState=state;
+        staffAuthMessage(state==='viewer'?'ໃຊ້ບັນຊີ LN ເພື່ອແກ້ກາກະບາດ':state==='editor'?'ແຕະແປງເພື່ອແກ້ກາກະບາດ':'');
+        refreshStaffLogin();if(sel)setBookingControl(sel.userData);
+      },
       onMarking(allowed,readError=false){markAllowed=allowed;markReadError=readError;if(sel)setBookingControl(sel.userData);}
     });
-    if(sel)setBookingControl(sel.userData);
-  }catch{syncLabel('ບໍ່ທັນເຊື່ອມ · ອ້າງອີງແຜນຜັງ','error');}
+    refreshStaffLogin();if(sel)setBookingControl(sel.userData);
+  }catch{staffAuthMessage('ໂຫຼດລະບົບ Google ບໍ່ໄດ້');syncLabel('ບໍ່ທັນເຊື່ອມ · ອ້າງອີງແຜນຜັງ','error');}
 }
 function build(D){
   // Unified vector road surface from the current plan, with two inner holes.
