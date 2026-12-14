@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v13">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v14">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -242,6 +242,13 @@ body.budget-open .hint{display:none}
 .quote-result-row.quote-net b{font-size:clamp(21px,5.35vw,30px)}
 .quote-result-row.quote-month{font-weight:800;color:var(--accent)}
 .quote-result-row.quote-month span small{display:block;color:var(--muted);font-weight:400}
+.quote-payment{min-width:0;margin:12px 0 0;padding:0;border:0}
+.quote-payment legend{font-size:13px;font-weight:800;margin-bottom:6px}
+.quote-payment .quote-pay-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.quote-pay-options label{display:flex;align-items:center;gap:6px;min-height:44px;min-width:0;padding:4px 7px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;font-weight:800;cursor:pointer}
+.quote-pay-options input{accent-color:var(--accent);margin:0;flex:none;width:16px;height:16px}
+.quote-pay-options label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.quote-payment small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
 .quote-cap{margin:4px 0;color:var(--muted);font-size:12px}
 .quote-plot-info{margin-top:12px}
 .quote-plot-info summary{font-weight:800;cursor:pointer;min-height:30px;color:var(--accent)}
@@ -285,6 +292,11 @@ body.budget-open .hint{display:none}
       <p class="quote-note" id="quote-promo-note">ຄິດ % ຈາກລາຄາເຕັມ · ເລີ່ມຫຼຸດທີ່ 30%</p>
       <p id="quote-manual-error" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ສ່ວນຫຼຸດຕັ້ງແຕ່ 0 ຫາ ລາຄາເຕັມ</p>
       <p id="quote-invalid" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ 0–100% (ທົດສະນິຍົມ 2 ຕົວເລກ) ຫຼື ຈຳນວນກີບບໍ່ເກີນລາຄາເຕັມ</p>
+        <fieldset class="quote-payment">
+          <legend>ເລືອກວິທີຈ່າຍຍອດເຫຼືອ</legend>
+          <div class="quote-pay-options"><label><input type="radio" id="quote-pay-monthly" name="quote-payment" value="monthly" checked> ຜ່ອນ 30 ເດືອນ</label><label><input type="radio" id="quote-pay-split" name="quote-payment" value="split"> ຈ່າຍ 2 ງວດ</label></div>
+          <small id="quote-two-note" hidden>ແບ່ງຈາກຍອດເຫຼືອຫຼັງຈ່າຍກ່ອນ · 50% / 50%</small>
+        </fieldset>
         <div class="quote-actions"><small>0% ດອກເບ້ຍ · ບໍ່ໄດ້ບັນທຶກ</small><button id="quote-reset" type="button">ຄ່າເດີມ</button></div>
       </div>
       <div class="quote-pane"><h3>ສະຫຼຸບລາຄາ</h3>
@@ -295,8 +307,10 @@ body.budget-open .hint{display:none}
           <div class="quote-result-row"><span id="q-down-label">ຈ່າຍກ່ອນຕົວຈິງ</span><b id="q-down"></b></div>
           <p class="quote-cap" id="q-down-cap" hidden></p>
           <div class="quote-result-row"><span>ຍອດເຫຼືອຜ່ອນ</span><b id="q-balance"></b></div>
-          <div class="quote-result-row quote-month"><span>ຜ່ອນ 30 ເດືອນ <small id="q-month-unit">ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%</small></span><b id="q-month"></b></div>
+          <div class="quote-result-row quote-month" id="q-month-row"><span>ຜ່ອນ 30 ເດືອນ <small id="q-month-unit">ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%</small></span><b id="q-month"></b></div>
           <div class="quote-result-row" id="q-last-row" hidden><span>ງວດທີ 30</span><b id="q-last"></b></div>
+          <div class="quote-result-row quote-month" id="q-split-first-row" hidden><span>ງວດທີ 1 (50%)</span><b id="q-split-first"></b></div>
+          <div class="quote-result-row quote-month" id="q-split-second-row" hidden><span>ງວດທີ 2 (50%)</span><b id="q-split-second"></b></div>
         </div>
       <button type="button" id="quote-export">ບັນທຶກຮູບໃບສະຫຼຸບລາຄາ</button>
       <button type="button" id="quote-share">ແຊຣ໌ຮູບໄປ WhatsApp</button>
@@ -611,9 +625,14 @@ function quoteTerms(base,downBp,typedCash=null,manualDiscount=null){
   if(month*29>balance)month=Math.floor(balance/30);
   return {base,discount,net,down,balance,month,last:balance-month*29,requested};
 }
+function splitRemainder(balance){
+  const first=Math.ceil(balance/2);
+  return [first,balance-first];
+}
 function showQuote(){
   if(!sel)return;
-  const base=plotTotal(sel.userData),cashMode=quoteInput==='cash';
+  const base=plotTotal(sel.userData),cashMode=quoteInput==='cash',split=$('quote-pay-split').checked;
+  $('quote-two-note').hidden=!split;
   const typedCash=cashMode?readQuoteCash(base):null;
   const downBp=cashMode?0:quotePercent(quoteDown);
   const invalid=cashMode?typedCash===null:downBp===null;
@@ -652,25 +671,34 @@ function showQuote(){
   $('q-down-label').textContent='ຈ່າຍກ່ອນຕົວຈິງ ('+shownPct+'%)';
   $('q-down-cap').hidden=!capped;
   $('q-down-cap').textContent=capped?'ລະບຸ '+quoteDown.value+'% · ຈ່າຍຈິງບໍ່ເກີນລາຄາສຸດທິ':'';
-  $('q-last-row').hidden=q.last===q.month;
+  const [first,second]=splitRemainder(q.balance);
+  $('q-month-row').hidden=split;
+  $('q-last-row').hidden=split||q.last===q.month;
+  $('q-split-first-row').hidden=$('q-split-second-row').hidden=!split;
+  $('q-split-first').textContent=fmt(first)+' ກີບ';
+  $('q-split-second').textContent=fmt(second)+' ກີບ';
   $('q-month-unit').textContent=q.last===q.month?'ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%':'ງວດ 1–29 · ດອກເບ້ຍ 0%';
-  exportQuote={q,down:quoteDown.value,promo,plot:sel.userData};
+  exportQuote={q,shownPct,promo,split,plot:sel.userData};
 }
 async function saveOrShareQuote(share){
   if(!exportQuote)return;
-  const {q,down,promo,plot}=exportQuote;
+  const {q,shownPct,promo,split,plot}=exportQuote;
   const status=$('quote-export-status');
   try{
     const out=document.createElement('canvas'),w=1080;
+    const [first,second]=splitRemainder(q.balance);
+    const schedule=split
+      ?[['ງວດທີ 1 (50%)',first],['ງວດທີ 2 (50%)',second]]
+      :[[q.last===q.month?'ຜ່ອນ 30 ເດືອນ · ຕໍ່ເດືອນ':'ຜ່ອນ 30 ເດືອນ · ງວດ 1–29',q.month],...(q.last!==q.month?[['ງວດທີ 30',q.last]]:[])];
     const rows=[
-      ['ລາຄາເຕັມ',q.base],
+      ['ຈ່າຍກ່ອນ ('+shownPct+'%)',q.down,'down'],
       ['ສ່ວນຫຼຸດ ('+promo+'%)',q.discount],
-      ['ລາຄາສຸດທິ',q.net,'net'],
-      [q.down===q.requested?'ຈ່າຍກ່ອນ ('+down+'% ຂອງລາຄາເຕັມ)':'ຈ່າຍກ່ອນຕົວຈິງ',q.down],
-      ['ຍອດເຫຼືອຜ່ອນ',q.balance],
-      ...(q.balance>0?[[q.last===q.month?'ຜ່ອນ 30 ເດືອນ':'ງວດ 1–29',q.month],...(q.last!==q.month?[['ງວດທີ 30',q.last]]:[])]:[])
+      ['ລາຄາລວມກ່ອນຫຼຸດ',q.base],
+      ['ລາຄາສຸດທິຫຼັງຫຼຸດ',q.net,'net'],
+      ['ຍອດເຫຼືອຫຼັງຈ່າຍກ່ອນ',q.balance],
+      ...schedule
     ];
-    out.width=w;out.height=498+rows.length*91;
+    out.width=w;out.height=512+rows.length*91;
     const ctx=out.getContext('2d');
     const box=(x,y,width,height,fill)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,width,height)};
     const font=getComputedStyle(document.body).fontFamily;
@@ -682,14 +710,15 @@ async function saveOrShareQuote(share){
     ink('ໃບສະຫຼຸບລາຄາຕອນດິນ',58,144,52,800,'#ffffff');
     ink(plot.c,1022,144,60,800,'#ffffff','right');
     ink(fmtArea.format(pricedArea(plot))+' ມ² × '+fmt(DATA.price[plot.z])+' ກີບ/ມ²',58,296,42,800);
-    ink('ດອກເບ້ຍ 0% · ຍອດທັງໝົດເປັນກີບ',58,353,30,600,'#4b6456');
+    ink(split?'ຈ່າຍຍອດເຫຼືອ 2 ງວດ · 50% / 50%':'ຜ່ອນຍອດເຫຼືອ 30 ເດືອນ',58,352,30,600,'#4b6456');
+    ink('ດອກເບ້ຍ 0% · ຍອດທັງໝົດເປັນກີບ',58,394,25,600,'#4b6456');
     rows.forEach(([label,amount,type],i)=>{
-      const y=389+91*i;
-      box(48,y,984,82,type==='net'?'#d1ead8':i%2?'#e8efe7':'#ffffff');
-      ink(label,70,y+52,32,type==='net'?800:600);
-      ink(fmt(amount),1010,y+52,42,800,type==='net'?'#116145':'#173629','right');
+      const y=423+91*i,focus=type==='down'||type==='net';
+      box(48,y,984,82,type==='down'?'#164e3c':type==='net'?'#d1ead8':i%2?'#e8efe7':'#ffffff');
+      ink(label,70,y+52,32,focus?800:600,type==='down'?'#ffffff':'#173629');
+      ink(fmt(amount),1010,y+52,42,800,type==='down'?'#ffffff':type==='net'?'#116145':'#173629','right');
     });
-    ink('ລາຄາຄາດຄະເນ · ບໍ່ແມ່ນການຢືນຢັນການຈອງ',58,out.height-35,28,600,'#52685b');
+    ink('ລາຄາຄາດຄະເນ · ບໍ່ແມ່ນການຢືນຢັນການຈອງ',58,out.height-26,28,600,'#52685b');
     const url=out.toDataURL('image/png'),filename='Lan28-'+plot.c+'-Quote.png';
     if(share&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
       const bytes=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
@@ -709,6 +738,7 @@ async function saveOrShareQuote(share){
 $('quote-export').addEventListener('click',()=>saveOrShareQuote(false));
 $('quote-share').addEventListener('click',()=>saveOrShareQuote(true));
 $('quote-mode').addEventListener('click',()=>{manualMode=!manualMode;showQuote()});
+for(const field of document.querySelectorAll('[name="quote-payment"]'))field.addEventListener('change',showQuote);
 function bindLiveKip(field,change){
   function update(){
     const text=field.value,start=field.selectionStart??text.length,end=field.selectionEnd??start;
@@ -745,7 +775,7 @@ function bindLiveKip(field,change){
 bindLiveKip(quoteManual,()=>{manualSource='cash';showQuote()});
 manualPct.addEventListener('input',()=>{manualSource='percent';showQuote()});
 quoteManual.addEventListener('blur',()=>{if(sel&&quoteManual.value.trim()){const v=readManualDiscount(plotTotal(sel.userData));if(v!==null)quoteManual.value=fmt(v);}});
-function resetQuote(){quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';}
+function resetQuote(){quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';$('quote-pay-monthly').checked=true;}
 bindLiveKip(quoteCash,()=>{quoteInput='cash';showQuote()});
 quoteCash.addEventListener('blur',()=>{if(sel&&quoteInput==='cash'){const cash=readQuoteCash(plotTotal(sel.userData));if(cash!==null)quoteCash.value=fmt(cash);}});
 quoteDown.addEventListener('input',()=>{quoteInput='percent';showQuote()});
