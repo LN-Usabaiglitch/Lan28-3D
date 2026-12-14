@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v9">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v10">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -222,7 +222,8 @@ body.budget-open .hint{display:none}
   <p class="price-formula" id="s-price-formula"></p>
   <div class="rows"><span>ເນື້ອທີ່</span><b id="s-area"></b><span>ດາວ 20%</span><b id="s-down"></b><span>ຜ່ອນ 30 ເດືອນ</span><b id="s-mon"></b></div>
   <button type="button" class="booking-btn" id="s-book" hidden></button>
-  <p id="plot-mark-note" class="plot-mark-note" hidden>ໃຜມີລິ້ງກໍ່ໝາຍສະຖານະໄດ້ · ບໍ່ແມ່ນການຮັບຈອງ</p>
+  <button type="button" id="staff-signin" hidden style="width:100%;min-height:38px;margin-top:4px;touch-action:manipulation">ເຂົ້າດ້ວຍ Google ເພື່ອແກ້ກາກະບາດ</button>
+  <p id="plot-mark-note" class="plot-mark-note" hidden>ສະເພາະທີມງານ · ບໍ່ແມ່ນການຮັບຈອງ</p>
   <p id="public-mark-pause" hidden>ຢຸດການແກ້ສະຖານະຊົ່ວຄາວ</p>
   <details id="s-more"><summary>ລາຍລະອຽດຕອນດິນ <span class="detail-chevron" aria-hidden="true">⌄</span></summary>
     <div class="rows"><span>ໂຊນ</span><b id="s-zone"></b><span>ແຕ່ລະຂ້າງ</span><b id="s-size"></b><span>ລາຄາ/ມ²</span><b id="s-ppm"></b></div>
@@ -303,7 +304,7 @@ function label(text,size,color,bg,outline){const c=document.createElement('canva
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(w/h*1,1,1);s.userData.r=w/h;return s}
 const meshes=[];let sel=null,zoneOn=null;
 const plotKeys=new Set(DATA.lots.map(l=>l.c)),views=new Map();
-let liveStatus=null,liveReady=false,markAllowed=null,busy=false,backend=null,syncState='loading',markReadError=false;
+let liveStatus=null,liveReady=false,markAllowed=null,busy=false,backend=null,syncState='loading',markReadError=false,editorState='checking';
 const statusOf=c=>liveStatus?.[c]??(STATUS[c]||'');
 let mapBuilt=false;
 function visualRefresh(){
@@ -347,22 +348,31 @@ function updateCounts(){
   $('nfree').textContent=DATA.lots.length-reserved-sold;
 }
 function setBookingControl(l){
-  const b=$('s-book'),editable=l.res!=='s',ready=!!backend&&liveReady&&markAllowed===true;
-  b.hidden=!editable;
+  const b=$('s-book'),editable=l.res!=='s',ready=!!backend&&liveReady&&markAllowed===true&&editorState==='editor';
+  const staff=$('staff-signin');
+  staff.hidden=!backend||!editable||!liveReady||!markAllowed||editorState==='checking';
+  staff.textContent=editorState==='editor'?'ອອກຈາກ Google':editorState==='viewer'?'ປ່ຽນບັນຊີ Google':'ເຂົ້າດ້ວຍ Google ເພື່ອແກ້ກາກະບາດ';
+  b.hidden=!editable||editorState!=='editor';
   $('plot-mark-note').hidden=!editable||!ready;
   const notice=$('public-mark-pause');
-  notice.hidden=!editable||ready;
-  const reasons={incomplete:'ຍັງບໍ່ມີຂໍ້ມູນສະຖານະຄົບ 155 ຕອນໃນ Firebase',
+  notice.hidden=!editable||ready||(!markReadError&&liveReady&&markAllowed&&editorState!=='viewer');
+  const reasons={incomplete:'ຍັງບໍ່ພ້ອມໂຫຼດສະຖານະຕອນດິນ',
     denied:'Firebase ຍັງບໍ່ເປີດສິດອ່ານສະຖານະ',
     offline:'ເຊື່ອມ Firebase ບໍ່ໄດ້ · ກວດເນັດແລ້ວໂຫຼດໃໝ່',
     error:'ໂຫຼດລະບົບ Firebase ບໍ່ໄດ້',
     unconfigured:'ຍັງບໍ່ໄດ້ຕັ້ງຄ່າ Firebase'};
-  notice.textContent=reasons[syncState]||(markReadError?'ກວດ Rules ໃນ Firebase: ອ່ານການຕັ້ງຄ່າບໍ່ໄດ້':liveReady&&markAllowed===false?'ຢຸດການແກ້ສະຖານະຊົ່ວຄາວ':'ກຳລັງເຊື່ອມ Firebase…');
+  notice.textContent=(editorState==='viewer'&&liveReady&&markAllowed?'ບັນຊີນີ້ເບິ່ງໄດ້ ແຕ່ແກ້ບໍ່ໄດ້':reasons[syncState])||(markReadError?'ກວດ Rules ໃນ Firebase: ອ່ານການຕັ້ງຄ່າບໍ່ໄດ້':liveReady&&markAllowed===false?'ຢຸດການແກ້ສະຖານະຊົ່ວຄາວ':'ກຳລັງເຊື່ອມ Firebase…');
   b.disabled=busy||!ready;b.classList.toggle('cancel',l.res==='r');
   b.textContent=busy?'ກຳລັງບັນທຶກ…':l.res==='r'?'ເອົາກາກະບາດອອກ · ວ່າງ':'ໃສ່ກາກະບາດ · ຈອງແລ້ວ';
 }
+$('staff-signin').onclick=async()=>{
+  if(!backend)return;
+  try{if(editorState==='editor'||editorState==='viewer'){await backend.signOut();return;}
+    await backend.signIn();
+  }catch(e){if(e.code!=='auth/popup-closed-by-user')bookingMessage('ເຂົ້າ Google ບໍ່ໄດ້ · ລອງເປີດໃນ Safari ຫຼື Chrome');}
+};
 $('s-book').onclick=async()=>{
-  if(!backend||!markAllowed||!liveReady||busy||!sel||sel.userData.res==='s')return;
+  if(!backend||!markAllowed||!liveReady||editorState!=='editor'||busy||!sel||sel.userData.res==='s')return;
   const l=sel.userData,code=l.c,expected=l.res==='r'?'reserved':'available';
   const next=expected==='available'?'reserved':'available';
   if(next==='available'&&!confirm('ໝາຍໃຫ້ຕອນ '+code+' ເປັນວ່າງແທ້ບໍ?'))return;
@@ -379,7 +389,7 @@ $('s-book').onclick=async()=>{
 };
 async function startBooking(){
   try{
-    const {connectBooking}=await import('./booking-firebase.js?v=5');
+    const {connectBooking}=await import('./booking-firebase.js?v=lan28-staff1');
     backend=await connectBooking({
       codes:[...plotKeys],
       onState(state,statuses){
@@ -389,6 +399,7 @@ async function startBooking(){
         syncLabel(msg[state]||msg.offline,state);
         if(sel)setBookingControl(sel.userData);
       },
+      onEditor(state){editorState=state;if(sel)setBookingControl(sel.userData);},
       onMarking(allowed,readError=false){markAllowed=allowed;markReadError=readError;if(sel)setBookingControl(sel.userData);}
     });
     if(sel)setBookingControl(sel.userData);

@@ -1,68 +1,56 @@
-import {firebaseConfig} from './firebase-config.js?v=5';
-const PLOTS='lan28_public_plot_status';
-const SETTINGS='lan28_settings';
+import {firebaseConfig} from './firebase-config.js?v=lan28-staff1';
 const SDK='https://www.gstatic.com/firebasejs/12.7.0/';
-const validStatus={available:'',reserved:'r',sold:'s'};
-const err=code=>Object.assign(new Error(code),{code});
-
-export async function connectBooking({codes,onState,onMarking}){
-  const conf=firebaseConfig;
-  if(!conf||!['apiKey','authDomain','projectId','appId'].every(k=>typeof conf[k]==='string'&&conf[k].trim()&&!conf[k].includes('...'))){
-    onState('unconfigured');return null;
-  }
-  onState('loading');
-  const [{initializeApp},F]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-firestore.js')]);
-  const app=initializeApp(conf,'lan28-public-marking');
-  const db=F.getFirestore(app),known=new Set(codes);
-  let isLive=false,allowed=false,everLive=false,authPending;
-  function state(s,d){isLive=s==='live';onState(s,d)}
-  const slow=setTimeout(()=>{if(!everLive)state('offline')},12000);
-  F.onSnapshot(F.collection(db,PLOTS),{includeMetadataChanges:true},snap=>{
-    if(snap.metadata.hasPendingWrites)return;
-    if(snap.metadata.fromCache){if(everLive)state('offline');return}
-    clearTimeout(slow);
-    const statuses=Object.create(null);
-    for(const row of snap.docs){
-      const s=row.data().status;
-      if(known.has(row.id)&&Object.prototype.hasOwnProperty.call(validStatus,s))statuses[row.id]=validStatus[s];
-    }
-    if(Object.keys(statuses).length!==known.size){state('incomplete');return}
-    everLive=true;state('live',statuses);
-  },e=>{clearTimeout(slow);state(e.code==='permission-denied'?'denied':'offline')});
-  F.onSnapshot(F.doc(db,SETTINGS,'public_marking'),{includeMetadataChanges:true},snap=>{
-    if(snap.metadata.fromCache)return;
-    allowed=!snap.exists()||snap.data().enabled===true;
-    onMarking(allowed);
-  },()=>{allowed=false;onMarking(false,true)});
-
-  // Opening the map never creates an account; the first edit starts a
-  // credential-free anonymous session scoped to this app and browser.
-  async function ensureWriteSession(){
-    if(!authPending)authPending=(async()=>{
-      const A=await import(SDK+'firebase-auth.js');
-      const auth=A.getAuth(app);
-      await auth.authStateReady();
-      if(!auth.currentUser?.isAnonymous){
-        if(auth.currentUser)await A.signOut(auth);
-        await A.signInAnonymously(auth);
-      }
-      if(!auth.currentUser?.isAnonymous)throw err('permission-denied');
-    })().finally(()=>{authPending=undefined});
-    return authPending;
-  }
-  return {
-    async change(code,expected,next){
-      if(!isLive||!allowed)throw err('permission-denied');
-      if(!known.has(code)||!['available','reserved'].includes(expected)||next!==(expected==='available'?'reserved':'available'))
-        throw err('ksv-conflict');
-      await ensureWriteSession();
-      if(!allowed)throw err('permission-denied');
-      const ref=F.doc(db,PLOTS,code);
-      await F.runTransaction(db,async transaction=>{
-        const current=await transaction.get(ref);
-        if(!current.exists()||current.data().status!==expected)throw err('ksv-conflict');
-        transaction.update(ref,{status:next,updatedAt:F.serverTimestamp()});
-      });
-    }
-  };
+const PLOTS='lan28_public_plot_status', SETTINGS='lan28_settings';
+const error=code=>Object.assign(new Error(code),{code});
+export async function connectBooking({codes,onState,onMarking,onEditor}){
+ const [B,F,A]=await Promise.all(['firebase-app.js','firebase-firestore.js','firebase-auth.js'].map(f=>import(SDK+f)));
+ const app=B.initializeApp(firebaseConfig,'lan28-staff'),db=F.getFirestore(app),auth=A.getAuth(app),known=new Set(codes);
+ let snapshot=null, initialized=false,live=false,editor=false,markEnabled=false,seq=0;
+ function state(value,status){live=value==='live';onState(value,status);}
+ function refresh(){
+   if(!snapshot||!initialized)return;
+   const statuses=Object.fromEntries([...known].map(c=>[c,'']));
+   for(const row of snapshot.docs){
+     if(!known.has(row.id)||!['available','reserved','sold'].includes(row.data().status)){state('incomplete');return;}
+     statuses[row.id]=({available:'',reserved:'r',sold:'s'})[row.data().status];
+   }
+   clearTimeout(timeout);state('live',statuses);
+ }
+ const timeout=setTimeout(()=>{if(!live)state('offline');},12000);
+ F.onSnapshot(F.collection(db,PLOTS),{includeMetadataChanges:true},s=>{
+   if(s.metadata.hasPendingWrites)return;
+   if(s.metadata.fromCache){snapshot=null;if(live)state('offline');return;}
+   snapshot=s;refresh();
+ },e=>{clearTimeout(timeout);snapshot=null;state(e.code==='permission-denied'?'denied':'offline');});
+ F.onSnapshot(F.doc(db,SETTINGS,'public_marking'),{includeMetadataChanges:true},s=>{
+   if(s.metadata.fromCache){initialized=false;markEnabled=false;onMarking(false);if(live)state('offline');return;}
+   initialized=s.exists()&&s.data().initialized===true;
+   markEnabled=initialized&&s.data().enabled===true;
+   onMarking(markEnabled);
+   if(!initialized){clearTimeout(timeout);state('incomplete');}else refresh();
+ },()=>{clearTimeout(timeout);initialized=false;markEnabled=false;onMarking(false,true);state('denied');});
+ A.onAuthStateChanged(auth,async user=>{
+   const now=++seq;editor=false;onEditor(user?'checking':'signedout');
+   if(!user)return;
+   try{
+     const gate=await F.getDocFromServer(F.doc(db,SETTINGS,'editor_access'));
+     if(now!==seq)return;
+     editor=gate.exists()&&gate.data().enabled===true;
+     onEditor(editor?'editor':'viewer');
+   }catch{if(now===seq)onEditor('viewer');}
+ });
+ return {
+   signIn:()=>A.signInWithPopup(auth,new A.GoogleAuthProvider()),
+   signOut:()=>A.signOut(auth),
+   async change(code,expected,next){
+     if(!editor||!live||!initialized||!markEnabled)throw error('permission-denied');
+     if(!known.has(code)||!['available','reserved'].includes(expected)||next!==(expected==='available'?'reserved':'available'))throw error('ksv-conflict');
+     const ref=F.doc(db,PLOTS,code);
+     await F.runTransaction(db,async tx=>{
+       const row=await tx.get(ref),status=row.exists()?row.data().status:'available';
+       if(status!==expected)throw error('ksv-conflict');
+       tx.set(ref,{status:next,updatedAt:F.serverTimestamp()});
+     });
+   }
+ };
 }
