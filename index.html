@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v12">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v13">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -190,10 +190,6 @@ body.budget-open .hint{display:none}
  .sheet .call{flex-wrap:wrap}
 }
 /* Quote only: the published prices and plot statuses are not edited. */
-.sheet details#s-more summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:42px;padding:6px 8px;border:1px solid var(--accent);border-radius:9px;margin-top:6px;font-size:12px}
-.sheet details#s-more summary::-webkit-details-marker{display:none}
-.sheet details#s-more summary .detail-chevron{font-size:16px;flex:none}
-.sheet details#s-more[open] summary .detail-chevron{transform:rotate(180deg)}
 .plot-quote{min-width:0;margin:8px 0 5px;padding:8px;border:1px solid color-mix(in srgb,var(--fg) 22%,transparent);border-radius:10px}
 .plot-quote h3{font-size:13px;margin:0 0 7px}
 .quote-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -214,6 +210,47 @@ body.budget-open .hint{display:none}
 .hd #staff-signin:disabled{opacity:.55;cursor:default}
 .hd #staff-auth-status{font-size:10px;line-height:1.35;margin:3px 0 0;overflow-wrap:anywhere}
 </style>
+<style id="quote-full-layout">
+/* Full-page calculator. The map design and booking controls remain unchanged. */
+#s-more{width:100%;min-height:44px;margin-top:6px;padding:7px 10px;border:1px solid var(--accent);border-radius:9px;background:transparent;color:var(--accent);font:inherit;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:space-between}
+#quote-screen:not([open]){display:none}
+#quote-screen[open]{position:fixed;inset:0;z-index:20;box-sizing:border-box;margin:0;border:0;padding:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--fg);overflow:auto;overscroll-behavior:contain}
+#quote-screen::backdrop{background:var(--bg)}
+.quote-head{position:sticky;top:0;z-index:1;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 2px 14px rgba(15,38,28,.08);padding-top:env(safe-area-inset-top,0px)}
+.quote-head-inner,.quote-body{box-sizing:border-box;width:min(100%,1120px);margin:auto;padding-inline:max(14px,env(safe-area-inset-left,0px)) max(14px,env(safe-area-inset-right,0px))}
+.quote-head-inner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:12px}
+.quote-head h2{margin:2px 0 0;font-size:clamp(20px,4.6vw,30px);line-height:1.4}
+.quote-kicker{color:var(--accent);font-weight:800;letter-spacing:.04em}
+#quote-close{flex:none;min-height:44px;padding:7px 13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;font-weight:800;cursor:pointer}
+.quote-body{padding-top:16px;padding-bottom:max(24px,env(safe-area-inset-bottom,0px))}
+.quote-body .plot-quote{margin:0;border:0;padding:0}
+.quote-layout{display:grid;gap:12px;align-items:start}
+.quote-pane,.quote-plot-info{box-sizing:border-box;min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.quote-pane h3{margin:0 0 10px;font-size:19px;color:var(--fg)}
+.quote-pane .quote-inputs{gap:10px}
+.quote-pane .quote-inputs label{font-size:13px;font-weight:600}
+.quote-pane .quote-inputs input{min-height:46px;margin-top:4px;border:1px solid var(--line);background:var(--bg);padding:8px 10px;font-size:17px;font-variant-numeric:tabular-nums}
+.quote-pane .quote-inputs input[aria-invalid="true"]{border-color:var(--warn)}
+.quote-pct{position:relative;display:block}
+.quote-pct input{padding-right:30px!important}
+.quote-pct b{position:absolute;right:11px;top:calc(50% + 2px);transform:translateY(-50%);pointer-events:none;color:var(--muted);font-size:16px}
+.quote-pane .quote-note,.quote-pane .quote-invalid,.quote-pane .quote-actions small{font-size:12px}
+.quote-results#quote-results{display:block;margin:0}
+.quote-result-row{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.quote-result-row b{font-size:clamp(16px,4.6vw,23px);margin-left:auto;font-variant-numeric:tabular-nums}
+.quote-result-row.quote-net{margin:5px -5px;padding:10px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.quote-result-row.quote-net b{font-size:clamp(21px,5.35vw,30px)}
+.quote-result-row.quote-month{font-weight:800;color:var(--accent)}
+.quote-result-row.quote-month span small{display:block;color:var(--muted);font-weight:400}
+.quote-cap{margin:4px 0;color:var(--muted);font-size:12px}
+.quote-plot-info{margin-top:12px}
+.quote-plot-info summary{font-weight:800;cursor:pointer;min-height:30px;color:var(--accent)}
+.quote-plot-info .call{margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.quote-plot-info .wa svg{display:none}
+#quote-export,#quote-share,#quote-mode{min-height:44px}
+#quote-export{background:var(--accent);color:var(--panel)}
+@media(min-width:760px){.quote-layout{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px}.quote-pane,.quote-plot-info{padding:20px}.quote-body{padding-top:24px}}
+</style>
 </head><body>
 <canvas id="c" aria-label="ຜັງ 3D ໂຄກສະຫວ່າງ"></canvas>
 <div class="hd">
@@ -227,41 +264,49 @@ body.budget-open .hint{display:none}
   <button type="button" class="booking-btn" id="s-book" hidden></button>
   <p id="plot-mark-note" class="plot-mark-note" hidden>ສະເພາະທີມງານ · ບໍ່ແມ່ນການຮັບຈອງ</p>
   <p id="public-mark-pause" hidden>ຢຸດການແກ້ສະຖານະຊົ່ວຄາວ</p>
-  <details id="s-more"><summary>ລາຍລະອຽດຕອນດິນ <span class="detail-chevron" aria-hidden="true">⌄</span></summary>
-    <div class="rows"><span>ໂຊນ</span><b id="s-zone"></b><span>ແຕ່ລະຂ້າງ</span><b id="s-size"></b><span>ລາຄາ/ມ²</span><b id="s-ppm"></b></div>
-    <section class="plot-quote" aria-labelledby="quote-title">
-      <h3 id="quote-title">ລອງຄິດລາຄາຕອນນີ້</h3>
+  <button id="s-more" type="button" aria-haspopup="dialog" aria-controls="quote-screen">ລາຍລະອຽດຕອນດິນ <span aria-hidden="true">›</span></button>
+</div>
+</div>
+<dialog id="quote-screen" aria-labelledby="quote-title">
+  <header class="quote-head"><div class="quote-head-inner"><div><div class="quote-kicker">ຫຼັກ 28 · <span id="quote-plot-code"></span></div><h2 id="quote-title">ຄິດໄລ່ລາຄາຕອນດິນ</h2></div><button type="button" id="quote-close" autofocus>× ປິດ</button></div></header>
+  <div class="quote-body">
+    <section class="plot-quote" aria-labelledby="quote-title"><div class="quote-layout">
+      <div class="quote-pane"><h3>ຈ່າຍກ່ອນ / ສ່ວນຫຼຸດ</h3>
       <div class="quote-inputs">
-        <label for="quote-down">ຈ່າຍກ່ອນ (%)<input id="quote-down" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="20" autocomplete="off"></label>
+        <label for="quote-down">ຈ່າຍກ່ອນ (%)<span class="quote-pct"><input id="quote-down" type="text" inputmode="decimal" value="20" autocomplete="off"><b aria-hidden="true">%</b></span></label>
         <label for="quote-cash">ຈ່າຍກ່ອນ (ກີບ)<input id="quote-cash" type="text" inputmode="numeric" autocomplete="off"></label>
         <div id="quote-manual-fields" hidden>
-          <label for="quote-manual-pct">ສ່ວນຫຼຸດ (%)<input id="quote-manual-pct" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="0"></label>
+          <label for="quote-manual-pct">ສ່ວນຫຼຸດ (%)<span class="quote-pct"><input id="quote-manual-pct" type="text" inputmode="decimal" placeholder="0"><b aria-hidden="true">%</b></span></label>
           <label for="quote-manual">ສ່ວນຫຼຸດ (ກີບ)<input id="quote-manual" type="text" inputmode="numeric" placeholder="0" autocomplete="off"></label>
         </div>
-        <label id="quote-discount-label" for="quote-discount" style="grid-column:1/-1"><span id="quote-discount-title">ສ່ວນຫຼຸດ (%)</span><input id="quote-discount" type="text" value="0" readonly></label>
+        <label id="quote-discount-label" for="quote-discount" style="grid-column:1/-1"><span id="quote-discount-title">ສ່ວນຫຼຸດ (%)</span><span class="quote-pct"><input id="quote-discount" type="text" value="0" readonly><b aria-hidden="true">%</b></span></label>
       </div>
       <button type="button" id="quote-mode" aria-pressed="false" aria-controls="quote-manual-fields">ໃສ່ສ່ວນຫຼຸດເອງ</button>
       <p class="quote-note" id="quote-promo-note">ຄິດ % ຈາກລາຄາເຕັມ · ເລີ່ມຫຼຸດທີ່ 30%</p>
       <p id="quote-manual-error" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ສ່ວນຫຼຸດຕັ້ງແຕ່ 0 ຫາ ລາຄາເຕັມ</p>
       <p id="quote-invalid" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ 0–100% (ທົດສະນິຍົມ 2 ຕົວເລກ) ຫຼື ຈຳນວນກີບບໍ່ເກີນລາຄາເຕັມ</p>
-      <div class="quote-results" id="quote-results" aria-live="polite">
-        <span>ລາຄາເດີມ</span><b id="q-base"></b>
-        <span id="q-discount-label">ຫັກສ່ວນຫຼຸດ</span><b id="q-discount"></b>
-        <span class="quote-net">ລາຄາສຸດທິ</span><b class="quote-net" id="q-net"></b>
-        <span>ຈ່າຍກ່ອນຕົວຈິງ</span><b id="q-down"></b>
-        <span>ຍອດເຫຼືອຜ່ອນ</span><b id="q-balance"></b>
-        <span>ຜ່ອນ 30 ເດືອນ</span><b id="q-month"></b>
-        <span id="q-last-label" hidden>ງວດສຸດທ້າຍ</span><b id="q-last" hidden></b>
+        <div class="quote-actions"><small>0% ດອກເບ້ຍ · ບໍ່ໄດ້ບັນທຶກ</small><button id="quote-reset" type="button">ຄ່າເດີມ</button></div>
       </div>
+      <div class="quote-pane"><h3>ສະຫຼຸບລາຄາ</h3>
+        <div class="quote-results" id="quote-results" aria-live="polite" aria-atomic="true">
+          <div class="quote-result-row"><span>ລາຄາເດີມ</span><b id="q-base"></b></div>
+          <div class="quote-result-row"><span id="q-discount-label">ຫັກສ່ວນຫຼຸດ</span><b id="q-discount"></b></div>
+          <div class="quote-result-row quote-net"><span>ລາຄາສຸດທິ</span><b id="q-net"></b></div>
+          <div class="quote-result-row"><span id="q-down-label">ຈ່າຍກ່ອນຕົວຈິງ</span><b id="q-down"></b></div>
+          <p class="quote-cap" id="q-down-cap" hidden></p>
+          <div class="quote-result-row"><span>ຍອດເຫຼືອຜ່ອນ</span><b id="q-balance"></b></div>
+          <div class="quote-result-row quote-month"><span>ຜ່ອນ 30 ເດືອນ <small id="q-month-unit">ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%</small></span><b id="q-month"></b></div>
+          <div class="quote-result-row" id="q-last-row" hidden><span>ງວດທີ 30</span><b id="q-last"></b></div>
+        </div>
       <button type="button" id="quote-export">ບັນທຶກຮູບໃບສະຫຼຸບລາຄາ</button>
       <button type="button" id="quote-share">ແຊຣ໌ຮູບໄປ WhatsApp</button>
       <p class="quote-note" id="quote-export-status" aria-live="polite" hidden></p>
-      <div class="quote-actions"><small>0% ດອກເບ້ຍ · ບໍ່ໄດ້ບັນທຶກ</small><button id="quote-reset" type="button">ຄ່າເດີມ</button></div>
-    </section>
-  <div class="call"><span>ສອບຖາມ: <b>020 55556620</b></span><a class="wa" href="https://wa.me/8562055556620" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.100-1.100.100-1.800-.100-.4-.100-.9-.300-1.600-.600-2.800-1.200-4.600-4-4.700-4.200-.100-.200-1.100-1.500-1.100-2.800 0-1.300.700-2 1-2.300.2-.2.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.9 2.100c.100.200.100.400 0 .500l-.4.600-.4.400c-.100.100-.300.300-.100.600.2.300.800 1.300 1.700 2.100 1.200 1 2.100 1.400 2.400 1.500.3.100.500.100.600-.100l.8-1c.2-.200.400-.200.600-.100l2 1c.3.100.400.200.500.300 0 .100 0 .600-.200 1.100z"/></svg>WhatsApp</a></div>
-  </details>
-</div>
-</div>
+      </div>
+    </div></section>
+    <details class="quote-plot-info" id="quote-plot-info"><summary>ຂໍ້ມູນຕອນດິນ / ຕິດຕໍ່</summary><div class="rows"><span>ໂຊນ</span><b id="s-zone"></b><span>ແຕ່ລະຂ້າງ</span><b id="s-size"></b><span>ລາຄາ/ມ²</span><b id="s-ppm"></b></div>  <div class="call"><span>ສອບຖາມ: <b>020 55556620</b></span><a class="wa" href="https://wa.me/8562055556620" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.300 1.200-1.800 1.200-.5.100-1.100.100-1.800-.100-.4-.100-.9-.300-1.600-.600-2.800-1.200-4.600-4-4.700-4.200-.100-.200-1.100-1.500-1.100-2.800 0-1.300.700-2 1-2.300.2-.2.500-.3.700-.3h.5c.2 0 .4 0 .6.500l.9 2.100c.100.200.100.400 0 .500l-.4.600-.4.400c-.100.100-.300.300-.100.600.2.300.800 1.300 1.700 2.100 1.200 1 2.100 1.400 2.400 1.500.3.100.500.100.600-.100l.8-1c.2-.200.400-.200.600-.100l2 1c.3.100.400.200.500.300 0 .100 0 .600-.200 1.100z"/></svg>WhatsApp</a></div>
+    </details>
+  </div>
+</dialog>
 <div class="hint" id="hint"><span class="hint-pointer">ລາກເພື່ອເລື່ອນ · ລໍ້ເມົາສ໌ເພື່ອຊູມ · ຄລິກເພື່ອເບິ່ງລາຄາ</span><span class="hint-touch">1 ນິ້ວລາກ · 2 ນິ້ວຊູມ / ໝຸນ / ອຽງ</span></div>
 <div class="budget-dock">
  <button class="budget-trigger" id="budget-trigger" type="button" aria-expanded="false" aria-controls="budget-panel">
@@ -548,7 +593,7 @@ const shortPct=(numerator,denominator)=>String(Number(BigInt(numerator)*10000n/B
 function quotePercent(input){
   const v=input.value.trim();
   // Decimal percentages, represented in hundredths, without floating rounding of money.
-  if(input.validity.badInput||!/^([0-9]+(?:\.[0-9]{1,2})?|\.[0-9]{1,2})$/.test(v))return null;
+  if(!/^([0-9]+(?:\.[0-9]{1,2})?|\.[0-9]{1,2})$/.test(v))return null;
   const [whole,fraction='']=v.split('.');
   const bp=Number(whole)*100+Number(fraction.padEnd(2,'0'));
   return Number.isInteger(bp)&&bp>=0&&bp<=10000?bp:null;
@@ -602,7 +647,13 @@ function showQuote(){
     :shortPct(eligibleDiscount(downBp),100000);
   quoteDiscount.value=promo;$('q-discount-label').textContent='ຫັກສ່ວນຫຼຸດ ('+promo+'%)';
   for(const key of ['base','discount','net','down','balance','month','last'])$('q-'+key).textContent=fmt(q[key])+' ກີບ';
-  $('q-last').hidden=$('q-last-label').hidden=q.last===q.month;
+  const capped=q.down!==q.requested;
+  const shownPct=capped?shortPct(q.down,base):(cashMode?quoteDown.value:String(downBp/100));
+  $('q-down-label').textContent='ຈ່າຍກ່ອນຕົວຈິງ ('+shownPct+'%)';
+  $('q-down-cap').hidden=!capped;
+  $('q-down-cap').textContent=capped?'ລະບຸ '+quoteDown.value+'% · ຈ່າຍຈິງບໍ່ເກີນລາຄາສຸດທິ':'';
+  $('q-last-row').hidden=q.last===q.month;
+  $('q-month-unit').textContent=q.last===q.month?'ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%':'ງວດ 1–29 · ດອກເບ້ຍ 0%';
   exportQuote={q,down:quoteDown.value,promo,plot:sel.userData};
 }
 async function saveOrShareQuote(share){
@@ -698,8 +749,37 @@ function resetQuote(){quoteManual.value='';manualPct.value='';manualMode=false;m
 bindLiveKip(quoteCash,()=>{quoteInput='cash';showQuote()});
 quoteCash.addEventListener('blur',()=>{if(sel&&quoteInput==='cash'){const cash=readQuoteCash(plotTotal(sel.userData));if(cash!==null)quoteCash.value=fmt(cash);}});
 quoteDown.addEventListener('input',()=>{quoteInput='percent';showQuote()});
+for(const field of [quoteDown,manualPct]){
+  field.addEventListener('focus',()=>field.select());
+  field.addEventListener('click',()=>field.select());
+}
+const quoteScreen=$('quote-screen');
+function clearPlotSelection(){
+  clearTimeout(closingSheet);sel=null;paint();
+  $('sheet').hidden=true;$('sheet').classList.remove('is-closing');$('hint').hidden=false;
+  resetQuote();exportQuote=null;
+}
+$('s-more').onclick=()=>{
+  if(!sel)return;
+  $('quote-plot-code').textContent=sel.userData.c;
+  $('quote-plot-info').open=false;
+  showQuote();
+  if(typeof quoteScreen.showModal==='function')quoteScreen.showModal();
+  else{quoteScreen.setAttribute('open','');$('quote-close').focus();}
+  $('sheet').hidden=true;
+  quoteScreen.scrollTop=0;
+};
+function closeQuote(){
+  if(!quoteScreen.open)return;
+  if(typeof quoteScreen.close==='function')quoteScreen.close();
+  else quoteScreen.removeAttribute('open');
+  clearPlotSelection();
+}
+$('quote-close').onclick=closeQuote;
+quoteScreen.addEventListener('cancel',event=>{event.preventDefault();closeQuote()});
+quoteScreen.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();closeQuote();}});
 $('quote-reset').addEventListener('click',()=>{resetQuote();showQuote()});
-function show(m){clearTimeout(closingSheet);$('sheet').classList.remove('is-closing');if(sel!==m){$('s-more').open=false;bookingMessage('');resetQuote()}sel=m;paint();const l=m.userData,p=PRICE[l.z],tot=plotTotal(l);
+function show(m){clearTimeout(closingSheet);$('sheet').classList.remove('is-closing');if(sel!==m){bookingMessage('');resetQuote()}sel=m;paint();const l=m.userData,p=PRICE[l.z],tot=plotTotal(l);
   
   $('s-code').textContent=l.c;$('s-st').textContent=l.res?ST[l.res][0]:'ວ່າງ';$('s-st').className='badge'+(l.res?' r':'');$('s-st').style.background=l.res?ST[l.res][1]:'';
   $('s-zone').textContent=l.z+' · '+ZN[l.z];$('s-size').textContent=l.e.map(e=>e[2].toFixed(2)).join(' · ')+' ມ';
@@ -710,7 +790,7 @@ function show(m){clearTimeout(closingSheet);$('sheet').classList.remove('is-clos
   showQuote();setBookingControl(l);$('sheet').hidden=false;$('hint').hidden=true}
 $('s-x').onclick=()=>{
   const sheet=$('sheet');
-  function close(){sel=null;paint();sheet.hidden=true;sheet.classList.remove('is-closing');$('hint').hidden=false}
+  const close=clearPlotSelection;
   if(!matchMedia('(any-pointer:coarse) and (prefers-reduced-motion:no-preference)').matches){close();return}
   if(sheet.classList.contains('is-closing'))return;
   sheet.classList.add('is-closing');closingSheet=setTimeout(close,160);
