@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v11">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v12">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -658,11 +658,44 @@ async function saveOrShareQuote(share){
 $('quote-export').addEventListener('click',()=>saveOrShareQuote(false));
 $('quote-share').addEventListener('click',()=>saveOrShareQuote(true));
 $('quote-mode').addEventListener('click',()=>{manualMode=!manualMode;showQuote()});
-quoteManual.addEventListener('input',()=>{manualSource='cash';showQuote()});
+function bindLiveKip(field,change){
+  function update(){
+    const text=field.value,start=field.selectionStart??text.length,end=field.selectionEnd??start;
+    if(/^[\d, ]*$/.test(text)){
+      const digits=text.replace(/\D/g,'');
+      const formatted=digits.length>=6?digits.replace(/\B(?=(\d{3})+(?!\d))/g,','):digits;
+      if(formatted!==text){
+        function caret(offset){
+          let remaining=text.slice(0,offset).replace(/\D/g,'').length,i=0;
+          while(remaining&&i<formatted.length){if(/\d/.test(formatted[i]))remaining--;i++;}
+          if(text[offset-1]===','&&formatted[i]===',')i++;
+          return i;
+        }
+        const left=caret(start),right=caret(end),direction=field.selectionDirection||'none';
+        field.value=formatted;field.setSelectionRange(left,right,direction);
+      }
+    }
+    change();
+  }
+  field.addEventListener('input',e=>{if(!e.isComposing)update();});
+  field.addEventListener('compositionend',update);
+  field.addEventListener('beforeinput',e=>{
+    if(!e.cancelable||e.isComposing||field.selectionStart!==field.selectionEnd)return;
+    const at=field.selectionStart,text=field.value;
+    let index=-1;
+    if(e.inputType==='deleteContentBackward'&&text[at-1]===',')index=at-2;
+    if(e.inputType==='deleteContentForward'&&text[at]===',')index=at+1;
+    if(index<0||!/[0-9]/.test(text.charAt(index)))return;
+    e.preventDefault();field.value=text.slice(0,index)+text.slice(index+1);
+    const next=e.inputType==='deleteContentBackward'?index:at;
+    field.setSelectionRange(next,next);update();
+  });
+}
+bindLiveKip(quoteManual,()=>{manualSource='cash';showQuote()});
 manualPct.addEventListener('input',()=>{manualSource='percent';showQuote()});
 quoteManual.addEventListener('blur',()=>{if(sel&&quoteManual.value.trim()){const v=readManualDiscount(plotTotal(sel.userData));if(v!==null)quoteManual.value=fmt(v);}});
 function resetQuote(){quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';}
-quoteCash.addEventListener('input',()=>{quoteInput='cash';showQuote()});
+bindLiveKip(quoteCash,()=>{quoteInput='cash';showQuote()});
 quoteCash.addEventListener('blur',()=>{if(sel&&quoteInput==='cash'){const cash=readQuoteCash(plotTotal(sel.userData));if(cash!==null)quoteCash.value=fmt(cash);}});
 quoteDown.addEventListener('input',()=>{quoteInput='percent';showQuote()});
 $('quote-reset').addEventListener('click',()=>{resetQuote();showQuote()});
