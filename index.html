@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v16-custom-installments">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v17-rounded-payments">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -252,6 +252,12 @@ body.budget-open .hint{display:none}
 .quote-pay-options input{accent-color:var(--accent);margin:0;flex:none;width:16px;height:16px}
 .quote-pay-options label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
 .quote-payment small{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+#quote-rounding{margin:8px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+#quote-rounding summary{min-height:32px;padding-top:5px;cursor:pointer;color:var(--accent);font-weight:800}
+#quote-rounding input{box-sizing:border-box;width:100%}
+#quote-rounding .quote-inputs{margin-top:8px}
+#q-round-extra{padding:2px 0 8px;color:var(--muted);font-size:13px}
+#q-round-extra b{font-size:14px}
 .quote-cap{margin:4px 0;color:var(--muted);font-size:12px}
 .quote-plot-info{margin-top:12px}
 .quote-plot-info summary{font-weight:800;cursor:pointer;min-height:30px;color:var(--accent)}
@@ -316,9 +322,22 @@ body.budget-open .hint{display:none}
         <div class="quote-actions"><small>0% ດອກເບ້ຍ · ບໍ່ໄດ້ບັນທຶກ</small><button id="quote-reset" type="button">ຄ່າເດີມ</button></div>
       </div>
       <div class="quote-pane"><h3>ສະຫຼຸບລາຄາ</h3><p id="quote-formula" class="price-formula"></p>
+        <details id="quote-rounding">
+          <summary>ປັບຍອດຈ່າຍເປັນເລກກົມ</summary>
+          <div class="quote-inputs">
+            <label style="grid-column:1/-1">ຈ່າຍກ່ອນຕົວຈິງ (ກີບ)<input id="quote-round-down" type="text" inputmode="numeric" autocomplete="off" aria-describedby="quote-round-note quote-round-error"></label>
+            <label style="grid-column:1/-1">ວິທີປັບຍອດຜ່ອນ
+              <select id="quote-round-kind"><option value="each">ຍອດຕໍ່ງວດ</option><option value="total">ຍອດຜ່ອນລວມ</option></select>
+            </label>
+            <label style="grid-column:1/-1"><span id="quote-round-pay-label">ຍອດຕໍ່ງວດ (ກີບ)</span><input id="quote-round-pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="quote-round-note quote-round-error"></label>
+          </div>
+          <p id="quote-round-note" class="quote-note">ປ່ອຍວ່າງເພື່ອໃຊ້ຍອດເດີມ · ສ່ວນຕ່າງຈະເພີ່ມເຂົ້າສ່ວນຫຼຸດ</p>
+          <p id="quote-round-error" class="quote-invalid" role="status" hidden></p>
+        </details>
         <div class="quote-results" id="quote-results" aria-live="polite" aria-atomic="true">
           <div class="quote-result-row"><span>ລາຄາເດີມ</span><b id="q-base"></b></div>
           <div class="quote-result-row"><span id="q-discount-label">ຫັກສ່ວນຫຼຸດ</span><b id="q-discount"></b></div>
+          <div class="quote-result-row" id="q-round-extra" hidden><span>ໃນນັ້ນ: ສ່ວນຫຼຸດເພີ່ມຈາກການປັບຍອດ</span><b id="q-round-extra-amount"></b></div>
           <div class="quote-result-row quote-net"><span>ລາຄາສຸດທິ</span><b id="q-net"></b></div>
           <div class="quote-result-row"><span id="q-down-label">ຈ່າຍກ່ອນຕົວຈິງ</span><b id="q-down"></b></div>
           <p class="quote-cap" id="q-down-cap" hidden></p>
@@ -676,6 +695,21 @@ function renderSplitSchedule(schedule){
     return row;
   }));
 }
+const roundDown=$('quote-round-down'),roundPay=$('quote-round-pay'),roundKind=$('quote-round-kind');
+function readRoundedKip(field,limit){
+  const raw=field.value.trim().replace(/[໐-໙]/g,c=>String(c.charCodeAt(0)-0x0ed0));
+  if(!raw)return {value:null,invalid:false};
+  if(!/^\d+$|^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(raw))return {value:null,invalid:true};
+  const value=Number(raw.replace(/[.,]/g,''));
+  return Number.isSafeInteger(value)&&value<=limit?{value,invalid:false}:{value:null,invalid:true};
+}
+function applyRoundTargets(original,down,pay,each,periods){
+  const actual=down??original.down,balance=pay===null?original.balance:each?pay*periods:pay;
+  const extra=original.down-actual+original.balance-balance;
+  let month=Math.round(balance/30);
+  if(month*29>balance)month=Math.floor(balance/30);
+  return {extra,q:{...original,down:actual,balance,net:actual+balance,discount:original.discount+extra,month,last:balance-month*29}};
+}
 function showQuote(){
   if(!sel)return;
   const basis=quoteBasis(),split=$('quote-pay-split').checked,count=split?readSplitCount():null;
@@ -683,6 +717,10 @@ function showQuote(){
   $('quote-split-fields').hidden=$('quote-split-note').hidden=!split;
   $('quote-split-error').hidden=!invalidSplit;
   quoteSplitCount.setAttribute('aria-invalid',String(invalidSplit));
+  const rounding=$('quote-rounding');
+  $('quote-round-error').hidden=true;
+  for(const input of [roundDown,roundPay])input.removeAttribute('aria-invalid');
+  rounding.hidden=!basis;
   quoteArea.setAttribute('aria-invalid',String(!basis));
   $('quote-area-error').hidden=!!basis;
   $('quote-formula').textContent=basis?'ໂຊນ '+basis.zone+' · '+quoteBasisFormula(basis):'';
@@ -723,15 +761,38 @@ function showQuote(){
   $('quote-invalid').hidden=!invalid;$('quote-results').hidden=invalid||invalidManual;
   exportQuote=null;$('quote-export').disabled=$('quote-share').disabled=invalid||invalidManual||invalidSplit;
   $('quote-export-status').hidden=true;
+  rounding.hidden=invalid||invalidManual;
   if(invalid||invalidManual)return;
-  const q=quoteTerms(base,downBp,typedCash,manual);
-  const promo=manualMode?(manualSource==='percent'?String(bp/100):shortPct(manual,base)):cashMode
+  const original=quoteTerms(base,downBp,typedCash,manual);
+  const periods=split?count:30,each=roundKind.value==='each';
+  const payLimit=each&&periods?Math.floor(original.balance/periods):original.balance;
+  roundPay.disabled=!periods;
+  roundDown.placeholder=fmt(original.down);
+  roundPay.placeholder=periods?fmt(payLimit):'';
+  $('quote-round-pay-label').textContent=each?(split?'ຍອດຕໍ່ງວດ (ກີບ)':'ຍອດຕໍ່ເດືອນ (ກີບ)'):'ຍອດຜ່ອນລວມ (ກີບ)';
+  const downTarget=readRoundedKip(roundDown,original.down),payTarget=periods?readRoundedKip(roundPay,payLimit):{value:null,invalid:false};
+  roundDown.setAttribute('aria-invalid',String(downTarget.invalid));
+  roundPay.setAttribute('aria-invalid',String(payTarget.invalid));
+  if(downTarget.invalid||payTarget.invalid){
+    const error=$('quote-round-error');
+    error.textContent='ໃສ່ຈຳນວນກີບ 0–'+fmt(downTarget.invalid?original.down:payLimit)+(downTarget.invalid?' ສຳລັບຍອດຈ່າຍກ່ອນ':' ສຳລັບຍອດຜ່ອນ');
+    error.hidden=false;rounding.open=true;
+    $('quote-results').hidden=true;
+    $('quote-export').disabled=$('quote-share').disabled=true;
+    return;
+  }
+  const {q,extra}=applyRoundTargets(original,downTarget.value,payTarget.value,each,periods);
+  const basePromo=manualMode?(manualSource==='percent'?String(bp/100):shortPct(manual,base)):cashMode
     ?(BigInt(typedCash)*10n>=BigInt(base)*3n?shortPct(typedCash,base*10):'0')
     :shortPct(eligibleDiscount(downBp),100000);
-  quoteDiscount.value=promo;$('q-discount-label').textContent='ຫັກສ່ວນຫຼຸດ ('+promo+'%)';
+  const promo=extra?shortPct(q.discount,base):basePromo;
+  quoteDiscount.value=basePromo;
+  $('q-round-extra').hidden=!extra;
+  $('q-round-extra-amount').textContent=fmt(extra)+' ກີບ';
+  $('q-discount-label').textContent='ຫັກສ່ວນຫຼຸດ ('+promo+'%)';
   for(const key of ['base','discount','net','down','balance','month','last'])$('q-'+key).textContent=fmt(q[key])+' ກີບ';
-  const capped=q.down!==q.requested;
-  const shownPct=capped?shortPct(q.down,base):(cashMode?quoteDown.value:String(downBp/100));
+  const capped=downTarget.value===null&&original.down!==original.requested;
+  const shownPct=capped||downTarget.value!==null?shortPct(q.down,base):(cashMode?quoteDown.value:String(downBp/100));
   $('q-down-label').textContent='ຈ່າຍກ່ອນຕົວຈິງ ('+shownPct+'%)';
   $('q-down-cap').hidden=!capped;
   $('q-down-cap').textContent=capped?'ລະບຸ '+quoteDown.value+'% · ຈ່າຍຈິງບໍ່ເກີນລາຄາສຸດທິ':'';
@@ -740,11 +801,11 @@ function showQuote(){
   $('q-last-row').hidden=split||q.last===q.month;
   renderSplitSchedule(schedule);
   $('q-month-unit').textContent=q.last===q.month?'ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%':'ງວດ 1–29 · ດອກເບ້ຍ 0%';
-  if(!invalidSplit)exportQuote={q,shownPct,promo,count,schedule,basis,plot:sel.userData};
+  if(!invalidSplit)exportQuote={q,extra,shownPct,promo,count,schedule,basis,plot:sel.userData};
 }
 async function saveOrShareQuote(share){
   if(!exportQuote)return;
-  const {q,shownPct,promo,count,schedule,basis,plot}=exportQuote;
+  const {q,extra,shownPct,promo,count,schedule,basis,plot}=exportQuote;
   const status=$('quote-export-status');
   try{
     const out=document.createElement('canvas'),w=1080;
@@ -754,6 +815,7 @@ async function saveOrShareQuote(share){
     const rows=[
       ['ຈ່າຍກ່ອນ ('+shownPct+'%)',q.down,'down'],
       ['ສ່ວນຫຼຸດ ('+promo+'%)',q.discount],
+      ...(extra?[['ໃນນັ້ນ: ຫຼຸດເພີ່ມຈາກການປັບຍອດ',extra,'extra']]:[]),
       ['ລາຄາລວມກ່ອນຫຼຸດ',q.base],
       ['ລາຄາສຸດທິຫຼັງຫຼຸດ',q.net,'net'],
       ['ຍອດເຫຼືອຫຼັງຈ່າຍກ່ອນ',q.balance],
@@ -778,7 +840,7 @@ async function saveOrShareQuote(share){
     rows.forEach(([label,amount,type],i)=>{
       const y=423+91*i,focus=type==='down'||type==='net';
       box(48,y,984,82,type==='down'?'#164e3c':type==='net'?'#d1ead8':i%2?'#e8efe7':'#ffffff');
-      ink(label,70,y+52,32,focus?800:600,type==='down'?'#ffffff':'#173629');
+      ink(label,70,y+52,type==='extra'?25:32,focus?800:600,type==='down'?'#ffffff':'#173629');
       ink(fmt(amount),1010,y+52,42,800,type==='down'?'#ffffff':type==='net'?'#116145':'#173629','right');
     });
     ink('ລາຄາຄາດຄະເນ · ບໍ່ແມ່ນການຢືນຢັນການຈອງ',58,out.height-26,28,600,'#52685b');
@@ -801,7 +863,15 @@ async function saveOrShareQuote(share){
 $('quote-export').addEventListener('click',()=>saveOrShareQuote(false));
 $('quote-share').addEventListener('click',()=>saveOrShareQuote(true));
 $('quote-mode').addEventListener('click',()=>{manualMode=!manualMode;showQuote()});
-for(const field of document.querySelectorAll('[name="quote-payment"]'))field.addEventListener('change',showQuote);
+for(const field of document.querySelectorAll('[name="quote-payment"]'))field.addEventListener('change',()=>{if(roundKind.value==='each')roundPay.value='';showQuote()});
+for(const input of [roundDown,roundPay]){
+  input.addEventListener('input',showQuote);
+  input.addEventListener('blur',()=>{
+    const parsed=readRoundedKip(input,Number.MAX_SAFE_INTEGER);
+    if(!parsed.invalid&&parsed.value!==null)input.value=fmt(parsed.value);
+  });
+}
+roundKind.addEventListener('change',()=>{roundPay.value='';showQuote()});
 function bindLiveKip(field,change){
   function update(){
     const text=field.value,start=field.selectionStart??text.length,end=field.selectionEnd??start;
@@ -838,19 +908,19 @@ function bindLiveKip(field,change){
 bindLiveKip(quoteManual,()=>{manualSource='cash';showQuote()});
 manualPct.addEventListener('input',()=>{manualSource='percent';showQuote()});
 quoteManual.addEventListener('blur',()=>{const basis=sel&&quoteBasis();if(basis&&quoteManual.value.trim()){const v=readManualDiscount(basis.base);if(v!==null)quoteManual.value=fmt(v);}});
-function resetQuote(){quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';quoteSplitCount.value='2';$('quote-pay-monthly').checked=true;}
+function resetQuote(){roundDown.value=roundPay.value='';roundKind.value='each';$('quote-rounding').open=false;quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';quoteSplitCount.value='2';$('quote-pay-monthly').checked=true;}
 bindLiveKip(quoteCash,()=>{quoteInput='cash';showQuote()});
 quoteCash.addEventListener('blur',()=>{const basis=sel&&quoteBasis();if(basis&&quoteInput==='cash'){const cash=readQuoteCash(basis.base);if(cash!==null)quoteCash.value=fmt(cash);}});
 quoteDown.addEventListener('input',()=>{quoteInput='percent';showQuote()});
 quoteArea.addEventListener('input',showQuote);
-quoteSplitCount.addEventListener('input',showQuote);
+quoteSplitCount.addEventListener('input',()=>{if(roundKind.value==='each')roundPay.value='';showQuote()});
 quoteZone.addEventListener('change',showQuote);
 function resetQuoteBasis(){
   if(!sel)return;
   quoteArea.value=String(pricedArea(sel.userData));
   quoteZone.value=sel.userData.z;
 }
-for(const field of [quoteDown,manualPct,quoteArea,quoteSplitCount]){
+for(const field of [quoteDown,manualPct,quoteArea,quoteSplitCount,roundDown,roundPay]){
   field.addEventListener('focus',()=>field.select());
   field.addEventListener('click',()=>field.select());
 }
