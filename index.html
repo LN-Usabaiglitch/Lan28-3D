@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v20-compact-payment-formulas">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v21-formula-eye-deposit">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -262,6 +262,18 @@ body.budget-open .hint{display:none}
 .quote-picks button{font:inherit;font-size:12px;font-weight:750;min-height:38px;padding:4px 8px;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer;font-variant-numeric:tabular-nums}
 .quote-picks button[aria-pressed="true"]{border-color:var(--accent);outline:1px solid var(--accent);color:var(--accent)}
 .quote-picks button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.quote-summary-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 8px}
+#quote-formula-toggle{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:40px;margin:0;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+#quote-formula-toggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+#quote-formula-toggle svg{width:17px;height:17px;flex:none}
+#quote-formula-toggle[aria-pressed="true"] .eye-slash{display:none}
+#quote-screen:not(.show-quote-math) .quote-math{display:none}
+.quote-deposit{margin:8px 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.quote-deposit .deposit-switch{display:flex;align-items:center;gap:8px;min-height:33px;font-size:13px;font-weight:800;cursor:pointer}
+.deposit-switch input{accent-color:var(--accent);margin:0;width:17px;height:17px;flex:none}
+#quote-deposit-field .quote-inputs{margin-top:4px}
+#quote-deposit-amount{box-sizing:border-box;width:100%}
+#q-signing-row{padding-inline:8px;border-radius:8px;background:var(--bg)}
 .quote-math{flex-basis:100%;min-width:0;margin:0;padding:1px 0;color:var(--muted);font-size:12px;font-weight:500;line-height:1.35;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .quote-cap{margin:4px 0;color:var(--muted);font-size:12px}
 .quote-plot-info{margin-top:12px}
@@ -331,7 +343,15 @@ body.budget-open .hint{display:none}
         </fieldset>
         <div class="quote-actions"><small>0% ດອກເບ້ຍ · ບໍ່ໄດ້ບັນທຶກ</small><button id="quote-reset" type="button">ຄ່າເດີມ</button></div>
       </div>
-      <div class="quote-pane"><h3>ສະຫຼຸບລາຄາ</h3><p id="quote-formula" class="price-formula"></p>
+      <div class="quote-pane">
+        <div class="quote-summary-head">
+          <h3>ສະຫຼຸບລາຄາ</h3>
+          <button type="button" id="quote-formula-toggle" aria-pressed="false" aria-controls="quote-formula quote-results" aria-label="ສະແດງສູດຄິດໄລ່ໃນໜ້າແລະໃນຮູບ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.7-6 10-6 10 6 10 6-3.7 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="eye-slash" d="M4 4l16 16"/></svg>
+            <span id="quote-formula-toggle-text">ສະແດງສູດ</span>
+          </button>
+        </div>
+        <p id="quote-formula" class="price-formula"></p>
         <details id="quote-rounding">
           <summary>ປັບຍອດຈ່າຍເປັນເລກກົມ</summary>
           <div class="quote-inputs">
@@ -350,12 +370,22 @@ body.budget-open .hint{display:none}
           <p id="quote-round-note" class="quote-note">ເລືອກຍອດທີ່ແນະນຳ ຫຼື ພິມເອງ · ສ່ວນຕ່າງເພີ່ມເຂົ້າສ່ວນຫຼຸດ</p>
           <p id="quote-round-error" class="quote-invalid" role="status" hidden></p>
         </details>
+        <div class="quote-deposit" id="quote-deposit">
+          <label class="deposit-switch"><input type="checkbox" id="quote-deposit-enabled" aria-controls="quote-deposit-field"> ຫັກເງິນມັດຈຳທີ່ຈ່າຍແລ້ວ</label>
+          <div id="quote-deposit-field" hidden>
+            <div class="quote-inputs"><label style="grid-column:1/-1">ເງິນມັດຈຳທີ່ຈ່າຍແລ້ວ (ກີບ)<input id="quote-deposit-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="quote-deposit-note quote-deposit-error"></label></div>
+            <p id="quote-deposit-note" class="quote-note">ຫັກຈາກຍອດຈ່າຍມື້ເຮັດສັນຍາເທົ່ານັ້ນ · ບໍ່ປ່ຽນສ່ວນຫຼຸດ ຫຼື ຍອດຜ່ອນ</p>
+            <p id="quote-deposit-error" class="quote-invalid" role="status" hidden></p>
+          </div>
+        </div>
         <div class="quote-results" id="quote-results" aria-live="polite" aria-atomic="true">
           <div class="quote-result-row"><span>ລາຄາເດີມ</span><b id="q-base"></b></div>
           <div class="quote-result-row"><span id="q-discount-label">ຫັກສ່ວນຫຼຸດ</span><b id="q-discount"></b><div id="q-discount-math" class="quote-math" hidden></div></div>
           <div class="quote-result-row quote-net"><span>ລາຄາສຸດທິ</span><b id="q-net"></b><div id="q-net-math" class="quote-math" hidden></div></div>
           <div class="quote-result-row"><span id="q-down-label">ຈ່າຍກ່ອນຕົວຈິງ</span><b id="q-down"></b><div id="q-down-math" class="quote-math" hidden></div></div>
           <p class="quote-cap" id="q-down-cap" hidden></p>
+          <div class="quote-result-row" id="q-deposit-row" hidden><span>ຫັກມັດຈຳທີ່ຈ່າຍແລ້ວ</span><b id="q-deposit"></b></div>
+          <div class="quote-result-row quote-month" id="q-signing-row" hidden><span>ຈ່າຍເພີ່ມມື້ເຮັດສັນຍາ</span><b id="q-signing"></b><div id="q-signing-math" class="quote-math" hidden></div></div>
           <div class="quote-result-row"><span>ຍອດເຫຼືອຜ່ອນ</span><b id="q-balance"></b><div id="q-balance-math" class="quote-math" hidden></div></div>
           <div class="quote-result-row quote-month" id="q-month-row"><span>ຜ່ອນ 30 ເດືອນ <small id="q-month-unit">ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%</small></span><b id="q-month"></b><div id="q-month-math" class="quote-math" hidden></div></div>
           <div class="quote-result-row" id="q-last-row" hidden><span>ງວດທີ 30</span><b id="q-last"></b><div id="q-last-math" class="quote-math" hidden></div></div>
@@ -651,7 +681,7 @@ function quoteBasis(){
   if(total<=0n||total>BigInt(Math.floor(Number.MAX_SAFE_INTEGER/10)))return null;
   return {area:Number(hundredths)/100,zone,ppm,base:Number(total)};
 }
-const quoteBasisFormula=({area,ppm})=>quoteAreaFmt.format(area)+' ມ² × '+fmt(ppm)+' ກີບ/ມ²';
+const quoteBasisFormula=({area,ppm},show=true)=>quoteAreaFmt.format(area)+' ມ²'+(show?' × ':' · ')+fmt(ppm)+' ກີບ/ມ²';
 const quoteDiscount=$('quote-discount'),quoteDown=$('quote-down');
 const quoteCash=$('quote-cash'),quoteManual=$('quote-manual');
 function readManualDiscount(base){
@@ -788,6 +818,16 @@ function quoteMath(original,q,extra,rate,typedCash,downBp,periods){
 function setQuoteHint(id,formula){
   const hint=$(id);hint.textContent=formula;hint.hidden=!formula;
 }
+const depositToggle=$('quote-deposit-enabled'),depositInput=$('quote-deposit-amount');
+const formulaToggle=$('quote-formula-toggle');
+let showQuoteFormulas=false;
+formulaToggle.addEventListener('click',()=>{
+  showQuoteFormulas=!showQuoteFormulas;
+  formulaToggle.setAttribute('aria-pressed',String(showQuoteFormulas));
+  $('quote-formula-toggle-text').textContent=showQuoteFormulas?'ເຊື່ອງສູດ':'ສະແດງສູດ';
+  $('quote-screen').classList.toggle('show-quote-math',showQuoteFormulas);
+  showQuote();
+});
 function showQuote(){
   if(!sel)return;
   const basis=quoteBasis(),split=$('quote-pay-split').checked,count=split?readSplitCount():null;
@@ -802,7 +842,10 @@ function showQuote(){
   rounding.hidden=!basis;
   quoteArea.setAttribute('aria-invalid',String(!basis));
   $('quote-area-error').hidden=!!basis;
-  $('quote-formula').textContent=basis?'ໂຊນ '+basis.zone+' · '+quoteBasisFormula(basis):'';
+  $('quote-formula').textContent=basis?'ໂຊນ '+basis.zone+' · '+quoteBasisFormula(basis,showQuoteFormulas):'';
+  $('quote-deposit-field').hidden=!depositToggle.checked;
+  $('quote-deposit-error').hidden=true;
+  depositInput.removeAttribute('aria-invalid');
   if(!basis){
     exportQuote=null;
     $('quote-results').hidden=$('quote-invalid').hidden=$('quote-manual-error').hidden=$('quote-export-status').hidden=true;
@@ -867,6 +910,20 @@ function showQuote(){
     :shortPct(eligibleDiscount(downBp),100000);
   const promo=extra?shortPct(q.discount,base):basePromo;
   quoteDiscount.value=basePromo;
+  const depositEntry=depositToggle.checked?readRoundedKip(depositInput,q.down):{value:null,invalid:false};
+  const invalidDeposit=depositToggle.checked&&(depositEntry.invalid||!depositEntry.value);
+  const deposit=invalidDeposit?0:(depositEntry.value??0),due=q.down-deposit;
+  $('q-deposit-row').hidden=$('q-signing-row').hidden=!deposit;
+  $('q-deposit').textContent='−'+fmt(deposit)+' ກີບ';
+  $('q-signing').textContent=fmt(due)+' ກີບ';
+  setQuoteHint('q-signing-math',deposit?fmt(q.down)+' − '+fmt(deposit):'');
+  if(invalidDeposit){
+    depositInput.setAttribute('aria-invalid','true');
+    const error=$('quote-deposit-error');
+    error.textContent=q.down?'ກະລຸນາໃສ່ມັດຈຳ 1–'+fmt(q.down)+' ກີບ':'ບໍ່ມີຍອດຈ່າຍກ່ອນໃຫ້ຫັກມັດຈຳ';
+    error.hidden=false;
+    $('quote-export').disabled=$('quote-share').disabled=true;
+  }
   const math=quoteMath(original,q,extra,basePromo,typedCash,downBp,periods);
   for(const key of ['discount','down','net','balance','last'])setQuoteHint('q-'+key+'-math',math[key]);
   setQuoteHint('q-month-math',math.payment);
@@ -882,11 +939,12 @@ function showQuote(){
   $('q-last-row').hidden=split||q.last===q.month;
   renderSplitSchedule(schedule,math.payment);
   $('q-month-unit').textContent=q.last===q.month?'ຕໍ່ເດືອນ · ດອກເບ້ຍ 0%':'ງວດ 1–29 · ດອກເບ້ຍ 0%';
-  if(!invalidSplit)exportQuote={q,math,shownPct,promo,count,schedule,basis,plot:sel.userData};
+  if(!invalidSplit&&!invalidDeposit)exportQuote={q,math,shownPct,promo,count,schedule,basis,deposit,due,plot:sel.userData};
 }
 async function saveOrShareQuote(share){
   if(!exportQuote)return;
-  const {q,math,shownPct,promo,count,schedule,basis,plot}=exportQuote;
+  const {q,math,shownPct,promo,count,schedule,basis,deposit,due,plot}=exportQuote;
+  const includeMath=showQuoteFormulas;
   const status=$('quote-export-status');
   try{
     const out=document.createElement('canvas'),w=1080;
@@ -895,6 +953,10 @@ async function saveOrShareQuote(share){
       :[[q.last===q.month?'ຜ່ອນ 30 ເດືອນ · ຕໍ່ເດືອນ':'ຜ່ອນ 30 ເດືອນ · ງວດ 1–29',q.month,'pay',math.payment],...(q.last!==q.month?[['ງວດທີ 30',q.last,'pay',math.last]]:[])];
     const rows=[
       ['ຈ່າຍກ່ອນ ('+shownPct+'%)',q.down,'down',math.down],
+      ...(deposit?[
+        ['ຫັກມັດຈຳທີ່ຈ່າຍແລ້ວ',-deposit,'deposit'],
+        ['ຈ່າຍເພີ່ມມື້ເຮັດສັນຍາ',due,'signing',fmt(q.down)+' − '+fmt(deposit)]
+      ]:[]),
       ['ສ່ວນຫຼຸດ ('+promo+'%)',q.discount,'discount',math.discount],
       ['ລາຄາລວມກ່ອນຫຼຸດ',q.base],
       ['ລາຄາສຸດທິຫຼັງຫຼຸດ',q.net,'net',math.net],
@@ -902,7 +964,7 @@ async function saveOrShareQuote(share){
       ...payments
     ];
     const hintHeight=28;
-    out.width=w;out.height=512+rows.length*91+rows.filter(row=>row[3]).length*hintHeight;
+    out.width=w;out.height=512+rows.length*91+(includeMath?rows.filter(row=>row[3]).length*hintHeight:0);
     const ctx=out.getContext('2d');
     const box=(x,y,width,height,fill)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,width,height)};
     const font=getComputedStyle(document.body).fontFamily;
@@ -916,16 +978,16 @@ async function saveOrShareQuote(share){
     ink(plot.c,1022,144,60,800,'#ffffff','right');
     const basisNote=basis.zone!==plot.z||basis.area!==pricedArea(plot)?' · ຄ່າທີ່ເລືອກເພື່ອຄິດລາຄາ':'';
     ink('ໂຊນ '+basis.zone+basisNote,58,259,27,600,'#4b6456');
-    ink(quoteBasisFormula(basis),58,309,42,800);
+    ink(quoteBasisFormula(basis,includeMath),58,309,42,800);
     ink(count?'ຈ່າຍຍອດເຫຼືອ '+count+' ງວດ'+(count===2?' · 50% / 50%':''):'ຜ່ອນຍອດເຫຼືອ 30 ເດືອນ',58,352,30,600,'#4b6456');
     ink('ດອກເບ້ຍ 0% · ຍອດທັງໝົດເປັນກີບ',58,394,25,600,'#4b6456');
     let y=423;
     rows.forEach(([label,amount,type,hint],i)=>{
-      const focus=type==='down'||type==='net',extraHeight=hint?hintHeight:0;
-      box(48,y,984,82+extraHeight,type==='down'?'#164e3c':type==='net'?'#d1ead8':i%2?'#e8efe7':'#ffffff');
+      const focus=type==='down'||type==='net'||type==='signing',extraHeight=includeMath&&hint?hintHeight:0;
+      box(48,y,984,82+extraHeight,type==='down'?'#164e3c':type==='net'||type==='signing'?'#d1ead8':i%2?'#e8efe7':'#ffffff');
       ink(label,70,y+52,32,focus?800:600,type==='down'?'#ffffff':'#173629');
-      ink(fmt(amount),1010,y+52,42,800,type==='down'?'#ffffff':type==='net'?'#116145':'#173629','right');
-      if(hint)ink(hint,70,y+82,23,600,type==='down'?'#c3e5ca':'#4b6456','left',940);
+      ink(amount<0?'−'+fmt(-amount):fmt(amount),1010,y+52,42,800,type==='down'?'#ffffff':type==='net'||type==='signing'?'#116145':'#173629','right');
+      if(extraHeight)ink(hint,70,y+82,23,600,type==='down'?'#c3e5ca':'#4b6456','left',940);
       y+=91+extraHeight;
     });
     ink('ລາຄາຄາດຄະເນ · ບໍ່ແມ່ນການຢືນຢັນການຈອງ',58,out.height-26,28,600,'#52685b');
@@ -1014,7 +1076,16 @@ function bindLiveKip(field,change){
 bindLiveKip(quoteManual,()=>{manualSource='cash';showQuote()});
 manualPct.addEventListener('input',()=>{manualSource='percent';showQuote()});
 quoteManual.addEventListener('blur',()=>{const basis=sel&&quoteBasis();if(basis&&quoteManual.value.trim()){const v=readManualDiscount(basis.base);if(v!==null)quoteManual.value=fmt(v);}});
-function resetQuote(){clearRoundInput(roundDown);clearRoundInput(roundPay);roundKind.value='each';$('quote-rounding').open=false;quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';quoteSplitCount.value='2';$('quote-pay-monthly').checked=true;}
+depositToggle.addEventListener('change',()=>{
+  showQuote();
+  if(depositToggle.checked&&depositToggle.offsetParent!==null)depositInput.focus();
+});
+depositInput.addEventListener('input',showQuote);
+depositInput.addEventListener('blur',()=>{
+  const parsed=readRoundedKip(depositInput,Number.MAX_SAFE_INTEGER);
+  if(!parsed.invalid&&parsed.value!==null)depositInput.value=fmt(parsed.value);
+});
+function resetQuote(){depositToggle.checked=false;depositInput.value='';clearRoundInput(roundDown);clearRoundInput(roundPay);roundKind.value='each';$('quote-rounding').open=false;quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';quoteSplitCount.value='2';$('quote-pay-monthly').checked=true;}
 bindLiveKip(quoteCash,()=>{quoteInput='cash';showQuote()});
 quoteCash.addEventListener('blur',()=>{const basis=sel&&quoteBasis();if(basis&&quoteInput==='cash'){const cash=readQuoteCash(basis.base);if(cash!==null)quoteCash.value=fmt(cash);}});
 quoteDown.addEventListener('input',()=>{quoteInput='percent';showQuote()});
