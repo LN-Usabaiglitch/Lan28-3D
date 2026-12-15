@@ -5,7 +5,7 @@
 #quote-manual-fields[hidden],#quote-discount-label[hidden]{display:none}
 body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}</style>
 <title>ໂຄກສະຫວ່າງ ຜັງ 3D · ສະບັບ 14</title>
-<meta name="lan28-revision" content="v14-joined-plots-quote-v18-discount-formula">
+<meta name="lan28-revision" content="v14-joined-plots-quote-v19-quick-payment-picks">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;600;800&display=swap">
 <style>
@@ -256,6 +256,12 @@ body.budget-open .hint{display:none}
 #quote-rounding summary{min-height:32px;padding-top:5px;cursor:pointer;color:var(--accent);font-weight:800}
 #quote-rounding input{box-sizing:border-box;width:100%}
 #quote-rounding .quote-inputs{margin-top:8px}
+.quote-original{display:block;margin:3px 0 2px;color:var(--fg);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.quote-pick-field{grid-column:1/-1;min-width:0}
+.quote-picks{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 0}
+.quote-picks button{font:inherit;font-size:12px;font-weight:750;min-height:38px;padding:4px 8px;max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer;font-variant-numeric:tabular-nums}
+.quote-picks button[aria-pressed="true"]{border-color:var(--accent);outline:1px solid var(--accent);color:var(--accent)}
+.quote-picks button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #q-discount-math{flex-basis:100%;min-width:0;margin:0;padding:2px 0;color:var(--muted);font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums}
 #q-discount-math span{display:block;overflow-wrap:anywhere}
 #q-discount-math span+span{margin-top:3px}
@@ -315,10 +321,15 @@ body.budget-open .hint{display:none}
           <legend>ເລືອກວິທີຈ່າຍຍອດເຫຼືອ</legend>
           <div class="quote-pay-options"><label><input type="radio" id="quote-pay-monthly" name="quote-payment" value="monthly" checked> ຜ່ອນ 30 ເດືອນ</label><label><input type="radio" id="quote-pay-split" name="quote-payment" value="split"> ແບ່ງຈ່າຍເປັນງວດ</label></div>
           <div id="quote-split-fields" class="quote-inputs" style="margin-top:8px" hidden>
-            <label for="quote-split-count">ຈຳນວນງວດ<input id="quote-split-count" type="text" inputmode="numeric" autocomplete="off" value="2" aria-describedby="quote-split-note quote-split-error"></label>
+            <div class="quote-pick-field">
+              <label for="quote-split-count">ຈຳນວນງວດ<input id="quote-split-count" type="text" inputmode="numeric" autocomplete="off" value="2" aria-describedby="quote-split-note quote-split-error"></label>
+              <div id="quote-split-picks" class="quote-picks" role="group" aria-label="ເລືອກຈຳນວນງວດ">
+                <button type="button" data-count="1">1 ງວດ</button><button type="button" data-count="2">2 ງວດ</button><button type="button" data-count="3">3 ງວດ</button><button type="button" data-count="4">4 ງວດ</button><button type="button" data-count="5">5 ງວດ</button>
+              </div>
+            </div>
           </div>
-          <small id="quote-split-note" hidden>ແບ່ງຍອດເຫຼືອຫຼັງຈ່າຍກ່ອນເປັນງວດເທົ່າໆກັນ · 2–30 ງວດ</small>
-          <p id="quote-split-error" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ຈຳນວນງວດເປັນເລກເຕັມ 2–30</p>
+          <small id="quote-split-note" hidden>ແບ່ງຍອດເຫຼືອຫຼັງຈ່າຍກ່ອນເປັນງວດເທົ່າໆກັນ · 1–30 ງວດ</small>
+          <p id="quote-split-error" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ຈຳນວນງວດເປັນເລກເຕັມ 1–30</p>
         </fieldset>
         <div class="quote-actions"><small>0% ດອກເບ້ຍ · ບໍ່ໄດ້ບັນທຶກ</small><button id="quote-reset" type="button">ຄ່າເດີມ</button></div>
       </div>
@@ -326,13 +337,19 @@ body.budget-open .hint{display:none}
         <details id="quote-rounding">
           <summary>ປັບຍອດຈ່າຍເປັນເລກກົມ</summary>
           <div class="quote-inputs">
-            <label style="grid-column:1/-1">ຈ່າຍກ່ອນຕົວຈິງ (ກີບ)<input id="quote-round-down" type="text" inputmode="numeric" autocomplete="off" aria-describedby="quote-round-note quote-round-error"></label>
+            <div class="quote-pick-field">
+              <label>ຈ່າຍກ່ອນຕົວຈິງ (ກີບ)<strong class="quote-original" id="quote-original-down"></strong><input id="quote-round-down" type="text" inputmode="numeric" autocomplete="off" aria-describedby="quote-round-note quote-round-error"></label>
+              <div id="quote-down-picks" class="quote-picks" role="group" aria-label="ຍອດຈ່າຍກ່ອນທີ່ແນະນຳ"></div>
+            </div>
             <label style="grid-column:1/-1">ວິທີປັບຍອດຜ່ອນ
               <select id="quote-round-kind"><option value="each">ຍອດຕໍ່ງວດ</option><option value="total">ຍອດຜ່ອນລວມ</option></select>
             </label>
-            <label style="grid-column:1/-1"><span id="quote-round-pay-label">ຍອດຕໍ່ງວດ (ກີບ)</span><input id="quote-round-pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="quote-round-note quote-round-error"></label>
+            <div class="quote-pick-field">
+              <label><span id="quote-round-pay-label">ຍອດຕໍ່ງວດ (ກີບ)</span><strong class="quote-original" id="quote-original-pay"></strong><input id="quote-round-pay" type="text" inputmode="numeric" autocomplete="off" aria-describedby="quote-round-note quote-round-error"></label>
+              <div id="quote-pay-picks" class="quote-picks" role="group" aria-label="ຍອດຜ່ອນທີ່ແນະນຳ"></div>
+            </div>
           </div>
-          <p id="quote-round-note" class="quote-note">ປ່ອຍວ່າງເພື່ອໃຊ້ຍອດເດີມ · ສ່ວນຕ່າງຈະເພີ່ມເຂົ້າສ່ວນຫຼຸດ</p>
+          <p id="quote-round-note" class="quote-note">ເລືອກຍອດທີ່ແນະນຳ ຫຼື ພິມເອງ · ສ່ວນຕ່າງເພີ່ມເຂົ້າສ່ວນຫຼຸດ</p>
           <p id="quote-round-error" class="quote-invalid" role="status" hidden></p>
         </details>
         <div class="quote-results" id="quote-results" aria-live="polite" aria-atomic="true">
@@ -678,7 +695,7 @@ const quoteSplitCount=$('quote-split-count');
 function readSplitCount(){
   const value=quoteSplitCount.value.trim().replace(/[໐-໙]/g,c=>String(c.charCodeAt(0)-0x0ed0));
   const count=Number(value);
-  return /^\d{1,2}$/.test(value)&&count>=2&&count<=30?count:null;
+  return /^\d{1,2}$/.test(value)&&count>=1&&count<=30?count:null;
 }
 function splitSchedule(balance,count){
   const each=Math.floor(balance/count),extra=balance%count;
@@ -696,12 +713,50 @@ function renderSplitSchedule(schedule){
   }));
 }
 const roundDown=$('quote-round-down'),roundPay=$('quote-round-pay'),roundKind=$('quote-round-kind');
+const splitPicks=$('quote-split-picks');
+function clearRoundInput(field){field.value='';delete field.dataset.draft;}
 function readRoundedKip(field,limit){
+  if(field.dataset.draft)return {value:null,invalid:false};
   const raw=field.value.trim().replace(/[໐-໙]/g,c=>String(c.charCodeAt(0)-0x0ed0));
   if(!raw)return {value:null,invalid:false};
   if(!/^\d+$|^\d{1,3}([.,])\d{3}(?:\1\d{3})*$/.test(raw))return {value:null,invalid:true};
   const value=Number(raw.replace(/[.,]/g,''));
   return Number.isSafeInteger(value)&&value<=limit?{value,invalid:false}:{value:null,invalid:true};
+}
+function roundingChoices(amount,limit){
+  const values=new Set();
+  for(let magnitude=1;magnitude<=amount;magnitude*=10){
+    for(const factor of [1,5]){
+      const step=factor*magnitude;
+      if(step>amount)continue;
+      const rounded=amount-amount%step;
+      if(rounded>0&&rounded<=limit&&rounded<amount&&amount-rounded<=Math.max(1,Math.floor(amount/20)))values.add(rounded);
+    }
+  }
+  const picks=[...values].sort((a,b)=>b-a);
+  return picks.length<=5?picks:Array.from({length:5},(_,i)=>picks[Math.round(i*(picks.length-1)/4)]);
+}
+function renderRoundPicks(field,originalEl,group,original,limit,target){
+  const source=original===null?'':fmt(original);
+  originalEl.textContent=source?'ຍອດເດີມ: '+source+' ກີບ':'';
+  field.dataset.original=source;
+  field.placeholder=source;
+  if(field.dataset.draft)field.value=source;
+  const key=original===null?'':original+':'+limit;
+  if(group.dataset.key!==key){
+    group.dataset.key=key;
+    const values=original===null?[]:['',...roundingChoices(original,limit)];
+    group.replaceChildren(...values.map(value=>{
+      const button=document.createElement('button');
+      button.type='button';button.dataset.amount=String(value);
+      button.textContent=value===''?'ໃຊ້ຍອດເດີມ':fmt(value);
+      return button;
+    }));
+  }
+  for(const button of group.children){
+    const value=button.dataset.amount;
+    button.setAttribute('aria-pressed',String(!target.invalid&&(value===''?target.value===null:target.value===Number(value))));
+  }
 }
 function applyRoundTargets(original,down,pay,each,periods){
   const actual=down??original.down,balance=pay===null?original.balance:each?pay*periods:pay;
@@ -736,6 +791,7 @@ function showQuote(){
   if(!sel)return;
   const basis=quoteBasis(),split=$('quote-pay-split').checked,count=split?readSplitCount():null;
   const invalidSplit=split&&count===null;
+  for(const button of splitPicks.children)button.setAttribute('aria-pressed',String(count===Number(button.dataset.count)));
   $('quote-split-fields').hidden=$('quote-split-note').hidden=!split;
   $('quote-split-error').hidden=!invalidSplit;
   quoteSplitCount.setAttribute('aria-invalid',String(invalidSplit));
@@ -789,10 +845,11 @@ function showQuote(){
   const periods=split?count:30,each=roundKind.value==='each';
   const payLimit=each&&periods?Math.floor(original.balance/periods):original.balance;
   roundPay.disabled=!periods;
-  roundDown.placeholder=fmt(original.down);
-  roundPay.placeholder=periods?fmt(payLimit):'';
   $('quote-round-pay-label').textContent=each?(split?'ຍອດຕໍ່ງວດ (ກີບ)':'ຍອດຕໍ່ເດືອນ (ກີບ)'):'ຍອດຜ່ອນລວມ (ກີບ)';
   const downTarget=readRoundedKip(roundDown,original.down),payTarget=periods?readRoundedKip(roundPay,payLimit):{value:null,invalid:false};
+  const originalPay=periods?(each?(split?Math.ceil(original.balance/periods):original.month):original.balance):null;
+  renderRoundPicks(roundDown,$('quote-original-down'),$('quote-down-picks'),original.down,original.down,downTarget);
+  renderRoundPicks(roundPay,$('quote-original-pay'),$('quote-pay-picks'),originalPay,payLimit,payTarget);
   roundDown.setAttribute('aria-invalid',String(downTarget.invalid));
   roundPay.setAttribute('aria-invalid',String(payTarget.invalid));
   if(downTarget.invalid||payTarget.invalid){
@@ -891,15 +948,36 @@ async function saveOrShareQuote(share){
 $('quote-export').addEventListener('click',()=>saveOrShareQuote(false));
 $('quote-share').addEventListener('click',()=>saveOrShareQuote(true));
 $('quote-mode').addEventListener('click',()=>{manualMode=!manualMode;showQuote()});
-for(const field of document.querySelectorAll('[name="quote-payment"]'))field.addEventListener('change',()=>{if(roundKind.value==='each')roundPay.value='';showQuote()});
-for(const input of [roundDown,roundPay]){
-  input.addEventListener('input',showQuote);
+for(const field of document.querySelectorAll('[name="quote-payment"]'))field.addEventListener('change',()=>{if(roundKind.value==='each')clearRoundInput(roundPay);showQuote()});
+splitPicks.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-count]');
+  if(!button||quoteSplitCount.value===button.dataset.count)return;
+  quoteSplitCount.value=button.dataset.count;
+  quoteSplitCount.dispatchEvent(new Event('input',{bubbles:true}));
+});
+for(const [input,group] of [[roundDown,$('quote-down-picks')],[roundPay,$('quote-pay-picks')]]){
+  group.addEventListener('click',event=>{
+    const button=event.target.closest('button[data-amount]');
+    if(!button)return;
+    clearRoundInput(input);
+    if(button.dataset.amount)input.value=fmt(Number(button.dataset.amount));
+    showQuote();
+  });
+  input.addEventListener('focus',()=>{
+    if(!input.value&&input.dataset.original){
+      input.value=input.dataset.original;
+      input.dataset.draft='true';
+    }
+    input.select();
+  });
+  input.addEventListener('input',()=>{delete input.dataset.draft;showQuote()});
   input.addEventListener('blur',()=>{
+    if(input.dataset.draft){clearRoundInput(input);return;}
     const parsed=readRoundedKip(input,Number.MAX_SAFE_INTEGER);
     if(!parsed.invalid&&parsed.value!==null)input.value=fmt(parsed.value);
   });
 }
-roundKind.addEventListener('change',()=>{roundPay.value='';showQuote()});
+roundKind.addEventListener('change',()=>{clearRoundInput(roundPay);showQuote()});
 function bindLiveKip(field,change){
   function update(){
     const text=field.value,start=field.selectionStart??text.length,end=field.selectionEnd??start;
@@ -936,19 +1014,19 @@ function bindLiveKip(field,change){
 bindLiveKip(quoteManual,()=>{manualSource='cash';showQuote()});
 manualPct.addEventListener('input',()=>{manualSource='percent';showQuote()});
 quoteManual.addEventListener('blur',()=>{const basis=sel&&quoteBasis();if(basis&&quoteManual.value.trim()){const v=readManualDiscount(basis.base);if(v!==null)quoteManual.value=fmt(v);}});
-function resetQuote(){roundDown.value=roundPay.value='';roundKind.value='each';$('quote-rounding').open=false;quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';quoteSplitCount.value='2';$('quote-pay-monthly').checked=true;}
+function resetQuote(){clearRoundInput(roundDown);clearRoundInput(roundPay);roundKind.value='each';$('quote-rounding').open=false;quoteManual.value='';manualPct.value='';manualMode=false;manualSource='cash';quoteInput='percent';quoteDown.value='20';quoteSplitCount.value='2';$('quote-pay-monthly').checked=true;}
 bindLiveKip(quoteCash,()=>{quoteInput='cash';showQuote()});
 quoteCash.addEventListener('blur',()=>{const basis=sel&&quoteBasis();if(basis&&quoteInput==='cash'){const cash=readQuoteCash(basis.base);if(cash!==null)quoteCash.value=fmt(cash);}});
 quoteDown.addEventListener('input',()=>{quoteInput='percent';showQuote()});
 quoteArea.addEventListener('input',showQuote);
-quoteSplitCount.addEventListener('input',()=>{if(roundKind.value==='each')roundPay.value='';showQuote()});
+quoteSplitCount.addEventListener('input',()=>{if(roundKind.value==='each')clearRoundInput(roundPay);showQuote()});
 quoteZone.addEventListener('change',showQuote);
 function resetQuoteBasis(){
   if(!sel)return;
   quoteArea.value=String(pricedArea(sel.userData));
   quoteZone.value=sel.userData.z;
 }
-for(const field of [quoteDown,manualPct,quoteArea,quoteSplitCount,roundDown,roundPay]){
+for(const field of [quoteDown,manualPct,quoteArea,quoteSplitCount]){
   field.addEventListener('focus',()=>field.select());
   field.addEventListener('click',()=>field.select());
 }
