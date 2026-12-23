@@ -324,7 +324,7 @@ body.budget-open .hint{display:none}
         <label id="quote-discount-label" for="quote-discount" style="grid-column:1/-1"><span id="quote-discount-title">ສ່ວນຫຼຸດ (%)</span><span class="quote-pct"><input id="quote-discount" type="text" value="0" readonly><b aria-hidden="true">%</b></span></label>
       </div>
       <button type="button" id="quote-mode" aria-pressed="false" aria-controls="quote-manual-fields">ໃສ່ສ່ວນຫຼຸດເອງ</button>
-      <p class="quote-note" id="quote-promo-note">ຄິດ % ຈາກລາຄາເຕັມ · ເລີ່ມຫຼຸດທີ່ 30%</p>
+      <p class="quote-note" id="quote-promo-note">ຫັກສ່ວນຫຼຸດຈາກລາຄາເຕັມກ່ອນ · ຄິດເງິນຈ່າຍກ່ອນຈາກລາຄາສຸດທິ · ເລີ່ມຫຼຸດທີ່ 30%</p>
       <p id="quote-manual-error" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ສ່ວນຫຼຸດຕັ້ງແຕ່ 0 ຫາ ລາຄາເຕັມ</p>
       <p id="quote-invalid" class="quote-invalid" role="status" hidden>ກະລຸນາໃສ່ 0–100% (ທົດສະນິຍົມ 2 ຕົວເລກ) ຫຼື ຈຳນວນກີບບໍ່ເກີນລາຄາເຕັມ</p>
         <fieldset class="quote-payment">
@@ -707,13 +707,28 @@ function quotePercent(input){
   return Number.isInteger(bp)&&bp>=0&&bp<=10000?bp:null;
 }
 const eligibleDiscount=downBp=>downBp>=3000?downBp:0;
+const roundQuoteRatio=(n,d)=>(n+d/2n)/d;
+const quoteKipPercent=(kip,bp)=>Number(roundQuoteRatio(BigInt(kip)*BigInt(bp),10000n));
+function cashPromoDiscount(base,cash){
+  const full=BigInt(base),paid=BigInt(cash),cap=roundQuoteRatio(full,10n);
+  const start=roundQuoteRatio(full*3n,100n);
+  if(paid<roundQuoteRatio((full-start)*3n,10n))return 0;
+  // Find the self-consistent whole-kip discount when the typed cash is
+  // known but its percent of the discounted price is not yet known.
+  let low=start,high=cap;
+  while(low<high){
+    const mid=(low+high)/2n;
+    const implied=roundQuoteRatio(full*paid,10n*(full-mid));
+    if(mid<implied)low=mid+1n;else high=mid;
+  }
+  return Number(low);
+}
 function quoteTerms(base,downBp,typedCash=null,manualDiscount=null){
-  const percentage=(kip,bp)=>Number((BigInt(kip)*BigInt(bp)+5000n)/10000n);
-  const requested=typedCash??percentage(base,downBp);
-  const automatic=typedCash===null?Number((BigInt(base)*BigInt(eligibleDiscount(downBp))+50000n)/100000n)
-    :(BigInt(typedCash)*10n>=BigInt(base)*3n?Number((BigInt(typedCash)+5n)/10n):0);
+  const automatic=typedCash===null?Number(roundQuoteRatio(BigInt(base)*BigInt(eligibleDiscount(downBp)),100000n))
+    :cashPromoDiscount(base,typedCash);
   const discount=manualDiscount??automatic;
   const net=base-discount;
+  const requested=typedCash??quoteKipPercent(net,downBp);
   const down=Math.min(requested,net),balance=net-down;
   let month=Math.round(balance/30);
   if(month*29>balance)month=Math.floor(balance/30);
@@ -800,15 +815,16 @@ function applyRoundTargets(original,down,pay,each,periods){
 function quoteMath(original,q,extra,rate,typedCash,downBp,periods){
   const full=fmt(q.base),down=fmt(q.down),balance=fmt(q.balance);
   const adjusted=original.down-q.down;
+  const netBeforeRounding=fmt(original.net);
   const capped=original.requested!==original.down;
   let downFormula='';
   if(!capped&&typedCash===null){
-    downFormula=full+' × '+(downBp/100)+'%';
+    downFormula=netBeforeRounding+' × '+(downBp/100)+'%';
     if(adjusted)downFormula+=' − '+fmt(adjusted);
   }else if(adjusted)downFormula=fmt(original.down)+' − '+fmt(adjusted);
   const cashAuto=!manualMode&&typedCash!==null;
   const discount=extra?fmt(original.discount)+' + '+fmt(extra):original.discount&&!(manualMode&&manualSource==='cash')
-    ?(cashAuto?fmt(typedCash)+' × 10%':full+' × '+rate+'%'):'';
+    ?(cashAuto&&original.net?full+' × ('+fmt(original.down)+' ÷ '+netBeforeRounding+') × 10%':full+' × '+rate+'%'):'';
   return {
     discount,down:downFormula,net:full+' − '+fmt(q.discount),balance:fmt(q.net)+' − '+down,
     payment:periods>1?balance+' ÷ '+periods:'',
@@ -868,14 +884,13 @@ function showQuote(){
   $('quote-discount-label').hidden=manualMode;
   $('quote-mode').setAttribute('aria-pressed',String(manualMode));
   $('quote-mode').textContent=manualMode?'ກັບໄປໃຊ້ສ່ວນຫຼຸດອັດຕະໂນມັດ':'ໃສ່ສ່ວນຫຼຸດເອງ';
-  $('quote-promo-note').textContent=manualMode?'ໃຊ້ແທນສ່ວນຫຼຸດອັດຕະໂນມັດ · ບໍ່ລວມກັນ':'ຄິດ % ຈາກລາຄາເຕັມ · ເລີ່ມຫຼຸດທີ່ 30%';
+  $('quote-promo-note').textContent=manualMode?'ໃຊ້ແທນສ່ວນຫຼຸດອັດຕະໂນມັດ · ບໍ່ລວມກັນ':'ຫັກສ່ວນຫຼຸດຈາກລາຄາເຕັມກ່ອນ · ຄິດເງິນຈ່າຍກ່ອນຈາກລາຄາສຸດທິ · ເລີ່ມຫຼຸດທີ່ 30%';
   quoteManual.setAttribute('aria-invalid',String(invalidManual&&manualSource==='cash'));
   manualPct.setAttribute('aria-invalid',String(invalidManual&&manualSource==='percent'));
   $('quote-manual-error').hidden=!invalidManual;
   quoteDown.setAttribute('aria-invalid',String(!cashMode&&invalid));
   quoteCash.setAttribute('aria-invalid',String(cashMode&&invalid));
-  if(cashMode)quoteDown.value=invalid?'':shortPct(typedCash,base);
-  else quoteCash.value=invalid?'':fmt(Number((BigInt(base)*BigInt(downBp)+5000n)/10000n));
+  if(invalid||invalidManual){if(cashMode)quoteDown.value='';else quoteCash.value='';}
   if(manualMode){
     if(manualSource==='cash')manualPct.value=invalidManual?'':shortPct(manual,base);
     else quoteManual.value=invalidManual?'':fmt(manual);
@@ -886,6 +901,8 @@ function showQuote(){
   rounding.hidden=invalid||invalidManual;
   if(invalid||invalidManual)return;
   const original=quoteTerms(base,downBp,typedCash,manual);
+  if(cashMode)quoteDown.value=original.net?shortPct(original.down,original.net):'0';
+  else quoteCash.value=fmt(original.down);
   const periods=split?count:30,each=roundKind.value==='each';
   const payLimit=each&&periods?Math.floor(original.balance/periods):original.balance;
   roundPay.disabled=!periods;
@@ -906,7 +923,7 @@ function showQuote(){
   }
   const {q,extra}=applyRoundTargets(original,downTarget.value,payTarget.value,each,periods);
   const basePromo=manualMode?(manualSource==='percent'?String(bp/100):shortPct(manual,base)):cashMode
-    ?(BigInt(typedCash)*10n>=BigInt(base)*3n?shortPct(typedCash,base*10):'0')
+    ?(original.discount?String(Math.min(10,Math.round(original.discount/base*10000)/100)):'0')
     :shortPct(eligibleDiscount(downBp),100000);
   const promo=extra?shortPct(q.discount,base):basePromo;
   quoteDiscount.value=basePromo;
@@ -930,7 +947,7 @@ function showQuote(){
   $('q-discount-label').textContent='ຫັກສ່ວນຫຼຸດ ('+promo+'%)';
   for(const key of ['base','discount','net','down','balance','month','last'])$('q-'+key).textContent=fmt(q[key])+' ກີບ';
   const capped=downTarget.value===null&&original.down!==original.requested;
-  const shownPct=capped||downTarget.value!==null?shortPct(q.down,base):(cashMode?quoteDown.value:String(downBp/100));
+  const shownPct=capped||downTarget.value!==null?(q.net?shortPct(q.down,q.net):'0'):(cashMode?quoteDown.value:String(downBp/100));
   $('q-down-label').textContent='ຈ່າຍກ່ອນຕົວຈິງ ('+shownPct+'%)';
   $('q-down-cap').hidden=!capped;
   $('q-down-cap').textContent=capped?'ລະບຸ '+quoteDown.value+'% · ຈ່າຍຈິງບໍ່ເກີນລາຄາສຸດທິ':'';
@@ -952,14 +969,14 @@ async function saveOrShareQuote(share){
       ?schedule.map(([label,amount],i)=>[label,amount,'pay',i===0?math.payment:''])
       :[[q.last===q.month?'ຜ່ອນ 30 ເດືອນ · ຕໍ່ເດືອນ':'ຜ່ອນ 30 ເດືອນ · ງວດ 1–29',q.month,'pay',math.payment],...(q.last!==q.month?[['ງວດທີ 30',q.last,'pay',math.last]]:[])];
     const rows=[
+      ['ລາຄາລວມກ່ອນຫຼຸດ',q.base],
+      ['ສ່ວນຫຼຸດ ('+promo+'%)',q.discount,'discount',math.discount],
+      ['ລາຄາສຸດທິຫຼັງຫຼຸດ',q.net,'net',math.net],
       ['ຈ່າຍກ່ອນ ('+shownPct+'%)',q.down,'down',math.down],
       ...(deposit?[
         ['ຫັກມັດຈຳທີ່ຈ່າຍແລ້ວ',-deposit,'deposit'],
         ['ຈ່າຍເພີ່ມມື້ເຮັດສັນຍາ',due,'signing',fmt(q.down)+' − '+fmt(deposit)]
       ]:[]),
-      ['ສ່ວນຫຼຸດ ('+promo+'%)',q.discount,'discount',math.discount],
-      ['ລາຄາລວມກ່ອນຫຼຸດ',q.base],
-      ['ລາຄາສຸດທິຫຼັງຫຼຸດ',q.net,'net',math.net],
       ['ຍອດເຫຼືອຫຼັງຈ່າຍກ່ອນ',q.balance,'balance',math.balance],
       ...payments
     ];
